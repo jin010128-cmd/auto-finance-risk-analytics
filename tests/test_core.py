@@ -10,6 +10,7 @@ sys.path.insert(0, str(ROOT / 'src'))
 from business import breakeven, cashflow
 from drift_review import decompose
 from model_upgrade import WeightedAUC, history_arrays
+from portfolio_strategy import lend, profit, tier_of
 from run import NUM, prepare
 from scorecard import Scorecard
 from strategy_review import keep_mask
@@ -87,6 +88,18 @@ class TestMonitorSQL(unittest.TestCase):
         r = pd.read_sql_query((ROOT / 'src/dealer_monitor.sql').read_text(encoding='utf-8'), con)
         z = r[r.t == 47].iloc[0]
         self.assertEqual((z.n, z.bad, z.next_n, z.next_bad), (41, 1, 1, 1))
+
+
+class TestPortfolio(unittest.TestCase):
+    def test_tiers_and_strategies(self):
+        self.assertEqual(tier_of(np.array([.05, .15, .5]), [.1, .2, .3, .4]).tolist(), ['A', 'B', 'E'])
+        d = pd.DataFrame({'disbursed_amount': [100., 100., 100.], 'ltv': [90., 90., 50.]})
+        t = np.array(['A', 'C', 'E'])
+        np.testing.assert_allclose(lend(d, t, '分层策略'), [100, 100 * 80 / 90, 0])
+        np.testing.assert_allclose(lend(d, t, '只看 LTV ≤ 80%'), [0, 0, 100])
+
+    def test_profit_index(self):
+        self.assertEqual(profit(np.array([10., 10.]), np.array([0, 1]), 2), -10)
 
 
 if __name__ == '__main__':

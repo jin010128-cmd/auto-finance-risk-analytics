@@ -1,0 +1,46 @@
+{
+  "tier_cuts": [
+    0.11791617982615434,
+    0.19537099405637182,
+    0.2677848244530099,
+    0.3271672458683616
+  ],
+  "cum_share": [
+    0.2,
+    0.5,
+    0.75,
+    0.9
+  ],
+  "ltv_caps": {
+    "C": 80,
+    "D": 70
+  },
+  "concentration": {
+    "dealers": 2667,
+    "top10_share": 0.04806172981508947,
+    "top_1pct_share": 0.10047767490174957,
+    "top3_state_share": 0.522750086267
+  },
+  "trigger_lines": {
+    "amber": 1.1,
+    "red": 1.2
+  },
+  "trigger": {
+    "黄": {
+      "last_loan_date": "2018-10-25",
+      "known_on": "2018-11-24",
+      "days_after_oct22": 33,
+      "loans_before_known": 141219
+    },
+    "红": {
+      "last_loan_date": "2018-10-29",
+      "known_on": "2018-11-28",
+      "days_after_oct22": 37,
+      "loans_before_known": 153584
+    }
+  },
+  "windows_before": 29,
+  "false_amber": 0,
+  "false_red": 0,
+  "max_oe": 1.268312262379424
+}

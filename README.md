@@ -1,10 +1,20 @@
-# 车辆贷款风控：模型、策略与风险归因
+# 车辆贷款风控：从数据口径到策略迭代
 
-用 L&T 公开车贷数据（233,154 笔已放款贷款，2,953 家经销商）做的一套风控分析：预测首期违约 → 比较筛选策略 → 利用经销商信息 → 解释风险为什么升高 → 监控与定价。
+用 L&T 公开车贷数据（233,154 笔已放款贷款，2,953 家经销商）做的一套风控分析：数据与口径 → 风险模型 → 风险策略 → 商业决策 → 监控与迭代。
 
 > **数据说明：** 这是 2018 年印度的车贷数据，以两轮车为主（字典列出的厂商为 Hero、Honda、TVS 等，车价中位数约 7.1 万卢比）。方法可以借鉴，数值不能套用到国内汽车贷款。
 
-**[在线查看报告](https://jin010128-cmd.github.io/auto-finance-risk-analytics/)**：[深度复核（建议先看）](https://jin010128-cmd.github.io/auto-finance-risk-analytics/review.html) · [风险模型](https://jin010128-cmd.github.io/auto-finance-risk-analytics/risk-model.html) · [稳健性验证](https://jin010128-cmd.github.io/auto-finance-risk-analytics/robustness.html) · [额度与定价](https://jin010128-cmd.github.io/auto-finance-risk-analytics/pricing.html)
+**[在线查看报告](https://jin010128-cmd.github.io/auto-finance-risk-analytics/)**：[深度复核](https://jin010128-cmd.github.io/auto-finance-risk-analytics/review.html) · [分层策略与组合收益](https://jin010128-cmd.github.io/auto-finance-risk-analytics/strategy.html) · [风险模型](https://jin010128-cmd.github.io/auto-finance-risk-analytics/risk-model.html) · [稳健性验证](https://jin010128-cmd.github.io/auto-finance-risk-analytics/robustness.html) · [额度与定价](https://jin010128-cmd.github.io/auto-finance-risk-analytics/pricing.html)
+
+## 五步流程
+
+| 步骤 | 做了什么 | 在哪里看 |
+| --- | --- | --- |
+| 1 数据与口径 | 数据审查、标签与时间窗口、泄漏检查、客户画像 | 深度复核、分层策略 |
+| 2 风险模型 | WOE 评分卡、梯度提升树、LightGBM 对照、AUC、KS、校准 | 风险模型、深度复核 |
+| 3 风险策略 | 五级分层与处理方式、放款线、经销商评级 | 分层策略、风险模型 |
+| 4 商业决策 | 规模与违约率、不同损失利润比下的收益、压力测试 | 分层策略 |
+| 5 监控与迭代 | PSI、风险归因、经销商 SQL 预警、策略调整规则及回测 | 深度复核、分层策略 |
 
 ## 主要结论
 
@@ -30,6 +40,14 @@
 
 **5. SQL 周度预警能提前找出高风险经销商。** 只用当时可知的标签，持续预警的经销商随后一周违约率为 32.9%，正常经销商为 21.1%。局限是约 42% 的放款来自样本不足的经销商，覆盖不到。
 
+**6. 五级分层：E 级占 10% 的贷款，带来 17% 的违约。** 从 A 到 E，首期违约率为 12.7%、20.3%、28.0%、33.9%、42.8%。暂缓 D、E 级保留 73.6% 的放款金额，违约金额占比 21.9%；只放 LTV ≤ 80% 只能保留 63.6%，占比 24.5%。
+
+**7. 该不该收紧，取决于损失利润比。** 数据里没有利润和回收，所以不输出金额，只比较“一笔违约的损失相当于几笔正常贷款的利润”（k）。k 低于约 1.3 时全部放款最好，2.5 以上时暂缓 D、E 级最好。
+
+**8. 只等违约结果来调整策略太慢。** 用实际违约 ÷ 预测违约做预警，10 月下旬的风险升高要 33 天后才能触发，期间数据里又放出 14.1 万笔贷款。因此要同时盯放款量这类当天就能看到的信号。
+
+![风险分层](review_results/figures/tiers.png)
+![不同损失利润比下的策略](review_results/figures/profit_by_k.png)
 ![同等保留率对比](review_results/figures/fixed_retention.png)
 ![风险升高归因](review_results/figures/attribution.png)
 ![预警回测](review_results/figures/monitor.png)
@@ -46,10 +64,11 @@
 ## 方法
 
 - **时间切分：** 只用测试开始前已满 30 天的标签训练。另外两个窗口（10-08 至 10-14、10-15 至 10-21）结论方向一致。
-- **客户模型：** 梯度提升树，27 个特征，参数固定，不在测试集上调参。评分卡为可解释对照，AUC 0.593，梯度提升树为 0.619。
+- **客户模型：** 梯度提升树，27 个特征，参数固定，不在测试集上调参。评分卡为可解释对照，AUC 0.593，梯度提升树为 0.619。换成 LightGBM 后，三个窗口的 AUC 差异都不超过 0.001。
 - **经销商修正：** logit(违约) = logit(客户模型) + c ×（经销商平滑违约率与总体的 logit 差），c 在训练期估计。
 - **归因：** 把变化拆成结构效应和组内效应，两者相加等于总变化。
 - **区间：** 按经销商整组重抽样，以已训练好的模型为条件。
+- **分层：** 分级线取自测试前一周的预测分布，不使用测试期标签。处理方式是策略设计，没有真实上线。
 - **监控：** 见 [`src/dealer_monitor.sql`](src/dealer_monitor.sql)，用窗口函数计算环比、排名和连续预警。
 
 ## 额度与定价（假设情景）
@@ -74,7 +93,7 @@ python -m unittest discover -s tests     # 单元测试，不需要原始数据
 | `src/` | 分析代码、SQL、核对脚本 |
 | `tests/` | 单元测试 |
 | `results/` | 基础模型、评分卡、策略网格 |
-| `review_results/` | 策略对比、归因、客群、监控 |
+| `review_results/` | 策略对比、归因、客群、监控、分层与组合收益 |
 | `improvement_results/` | 标签延迟、特征消融、评级敏感性 |
 | `stage2_results/` | LTV 分析、额度与定价情景 |
 | `docs/` | 在线报告 |
@@ -85,5 +104,6 @@ python -m unittest discover -s tests     # 单元测试，不需要原始数据
 - 数据没有应还日和标签可用日期，30 天延迟是假设。
 - 经销商修正方法是在看到测试窗口概率偏低之后设计的，权重只用训练期估计，仍需要全新数据验证。
 - 数据只有三个月，月底规律只有三次观察。
+- 没有计算 RAROC：缺少年违约概率、贷款期限、回收率和资本占用数据。预警线是看过 10 月下旬数据后设定的，不能证明最优。
 
 个人研究，使用 AI 辅助开发。

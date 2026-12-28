@@ -4,8 +4,8 @@ import sys
 from pathlib import Path
 SRC = Path(__file__).resolve().parent
 STEPS = ['run', 'validate', 'business', 'business_validate', 'model_upgrade', 'upgrade_validate',
-         'strategy_review', 'drift_review', 'segment_review', 'review_validate',
-         'report', 'business_report', 'upgrade_report', 'review_report']
+         'strategy_review', 'drift_review', 'segment_review', 'portfolio_strategy', 'profile_challenger', 'review_validate',
+         'report', 'business_report', 'upgrade_report', 'review_report', 'strategy_report']
 for s in STEPS:
     print('运行', s, flush=True)
     r = subprocess.run([sys.executable, str(SRC / f'{s}.py')], capture_output=True, text=True, encoding='utf-8', env={**__import__('os').environ, 'PYTHONIOENCODING': 'utf-8'})

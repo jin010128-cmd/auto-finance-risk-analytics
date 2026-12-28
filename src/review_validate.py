@@ -39,4 +39,16 @@ p = pd.read_csv(R / 'results/scorecard_points.csv')
 for n, g in p[p.range != '缺失/无记录'].groupby('feature', sort=False):
     v = np.diff(g.bad_rate)
     assert (v > 0).all() or (v < 0).all(), n
-print('核对通过：样本口径、策略加总、换入换出、盈亏平衡、归因分解、监控合计、评分卡单调与方向')
+# 分层与组合：各级合计等于总体；风险逐级上升；压力下盈亏平衡倍数下降
+g = r('tier_table.csv')
+assert g.n.sum() == S['test_n'] and np.isclose((g.n * g.fpd).sum(), S['test_bads']) and g.fpd.is_monotonic_increasing
+o = r('strategy_compare.csv').set_index('strategy')
+z = r('strategy_profit.csv')
+for q in z.itertuples():                       # 收益指数可由金额与违约金额占比直接还原
+    v = o.loc[q.strategy]
+    assert np.isclose(q.profit, v.amount * (1 - v.bad_amount_rate) - q.k * v.amount * v.bad_amount_rate)
+h = r('stress_test.csv').pivot(index='strategy', columns='multiplier', values='max_k')
+assert (h.diff(axis=1).iloc[:, 1:] < 0).all().all()
+n = r('customer_profile.csv')
+assert (n.groupby('dimension').n.sum() == a.n.sum()).all()
+print('核对通过：样本口径、策略加总、换入换出、盈亏平衡、归因分解、监控合计、评分卡单调与方向、分层合计、收益还原、压力方向、客户画像')
