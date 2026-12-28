@@ -1,0 +1,119 @@
+{
+  "data_n": 233154,
+  "source_sha256": "f515a34e7f72446b520b128f4ccfab7cf7761860b44e789765eb640a4e6383d6",
+  "test_start": "2018-10-22",
+  "test_end": "2018-10-31",
+  "test_n": 56581,
+  "test_bads": 14216,
+  "test_dealers": 2667,
+  "actual_fpd": 0.2512504197522136,
+  "train_bounds": {
+    "0": {
+      "n": 176573,
+      "start": "2018-08-01",
+      "end": "2018-10-21",
+      "gap_days": 0,
+      "label_cutoff_strict": "2018-10-22",
+      "train_fpd": 0.20611871577194701
+    },
+    "30": {
+      "n": 108136,
+      "start": "2018-08-01",
+      "end": "2018-09-21",
+      "gap_days": 30,
+      "label_cutoff_strict": "2018-09-22",
+      "train_fpd": 0.20499186209957831
+    },
+    "45": {
+      "n": 74862,
+      "start": "2018-08-01",
+      "end": "2018-09-06",
+      "gap_days": 45,
+      "label_cutoff_strict": "2018-09-07",
+      "train_fpd": 0.2139002431139964
+    }
+  },
+  "delays": [
+    0,
+    30,
+    45
+  ],
+  "full_features": [
+    "disbursed_amount",
+    "asset_cost",
+    "ltv",
+    "PERFORM_CNS.SCORE",
+    "PRI.NO.OF.ACCTS",
+    "PRI.ACTIVE.ACCTS",
+    "PRI.OVERDUE.ACCTS",
+    "PRI.CURRENT.BALANCE",
+    "PRI.SANCTIONED.AMOUNT",
+    "PRI.DISBURSED.AMOUNT",
+    "SEC.NO.OF.ACCTS",
+    "SEC.ACTIVE.ACCTS",
+    "SEC.OVERDUE.ACCTS",
+    "SEC.CURRENT.BALANCE",
+    "SEC.SANCTIONED.AMOUNT",
+    "SEC.DISBURSED.AMOUNT",
+    "PRIMARY.INSTAL.AMT",
+    "SEC.INSTAL.AMT",
+    "NEW.ACCTS.IN.LAST.SIX.MONTHS",
+    "DELINQUENT.ACCTS.IN.LAST.SIX.MONTHS",
+    "NO.OF_INQUIRIES",
+    "bureau_missing",
+    "avg_age_months",
+    "credit_history_months",
+    "primary_overdue_share",
+    "primary_active_share"
+  ],
+  "application_proxy_features": [
+    "PERFORM_CNS.SCORE",
+    "bureau_missing",
+    "PRI.NO.OF.ACCTS",
+    "PRI.ACTIVE.ACCTS",
+    "PRI.OVERDUE.ACCTS",
+    "SEC.NO.OF.ACCTS",
+    "SEC.ACTIVE.ACCTS",
+    "SEC.OVERDUE.ACCTS",
+    "NEW.ACCTS.IN.LAST.SIX.MONTHS",
+    "DELINQUENT.ACCTS.IN.LAST.SIX.MONTHS",
+    "NO.OF_INQUIRIES",
+    "avg_age_months",
+    "credit_history_months",
+    "primary_overdue_share",
+    "primary_active_share"
+  ],
+  "excluded_from_proxy": [
+    "disbursed_amount",
+    "asset_cost",
+    "ltv",
+    "PRI.CURRENT.BALANCE",
+    "PRI.SANCTIONED.AMOUNT",
+    "PRI.DISBURSED.AMOUNT",
+    "SEC.CURRENT.BALANCE",
+    "SEC.SANCTIONED.AMOUNT",
+    "SEC.DISBURSED.AMOUNT",
+    "PRIMARY.INSTAL.AMT",
+    "SEC.INSTAL.AMT"
+  ],
+  "channel_features": [
+    "dealer_hist_rate",
+    "dealer_log_hist_n"
+  ],
+  "model_params": {
+    "max_iter": 110,
+    "max_leaf_nodes": 15,
+    "min_samples_leaf": 100,
+    "learning_rate": 0.08,
+    "l2_regularization": 2,
+    "early_stopping": false,
+    "random_state": 42
+  },
+  "bootstrap_draws": 300,
+  "bootstrap_seed": 20261228,
+  "bootstrap_method": "paired dealer-cluster bootstrap, percentile CI conditional on fitted models",
+  "history_method": "strictly prior disbursal dates, assumed label availability delay, global mature prior, smoothing alpha=50, test snapshot frozen at t0",
+  "target": "first installment default, not lifetime PD or fraud",
+  "note": "0-day delay is deliberately optimistic; exact maturity dates and application snapshots unavailable; all rows historically disbursed. Different lag cohorts have different size/mix; this is scenario sensitivity not isolated causal estimate. Raw probabilities, no calibration, no threshold or model chosen from test.",
+  "grade_note": "A/B/C/U: min history n=30; A at or below prior minus threshold, C at or above prior plus threshold. More than one dealer-level date cluster cannot be independently identified; bootstrap by observed dealer, conditional on grade history. No multiplicity correction; sensitivity not formal confirmatory claim."
+}
