@@ -1,0 +1,29 @@
+{
+  "input_sha256": "f515a34e7f72446b520b128f4ccfab7cf7761860b44e789765eb640a4e6383d6",
+  "n": 233154,
+  "bads": 50611,
+  "overall_fpd": 0.2170711203753742,
+  "dealer_count": 2953,
+  "start": "2018-08-01",
+  "end": "2018-10-31",
+  "champion": "HGB",
+  "selected_threshold": 0.2499862198142452,
+  "policy_reason": "validation target: at least 2 percentage-point FPD reduction while retaining ≥50%; maximize retained count",
+  "feature_count": 26,
+  "excluded": [
+    "UniqueID",
+    "Date.of.Birth",
+    "Employment.Type",
+    "Current_pincode_ID",
+    "State_ID",
+    "branch_id",
+    "supplier_id",
+    "manufacturer_id",
+    "Employee_code_ID",
+    "identity flags",
+    "DisbursalDate",
+    "loan_default"
+  ],
+  "target": "first EMI payment default on due date; not fraud / lifetime default",
+  "data_warning": "Retrospective disbursed-only sample; date of first payment and label availability not supplied, temporal separation does not prove live as-of validity. Underwriting application-time features cannot be verified."
+}

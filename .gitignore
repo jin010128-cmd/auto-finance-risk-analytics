@@ -1,0 +1,22 @@
+# 原始数据与模型文件不上传
+data/
+*.zip
+*.joblib
+*.pkl
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# 密钥与本地配置
+.env
+kaggle.json
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

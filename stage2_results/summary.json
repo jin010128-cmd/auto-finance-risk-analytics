@@ -1,0 +1,90 @@
+{
+  "data_audit": {
+    "n": 233154,
+    "mean_reported": 74.74653001878588,
+    "mean_computed": 72.4581096827322,
+    "mean_gap_pp": 2.2884203360536617,
+    "median_gap_pp": 2.1183790892480836,
+    "gt_1pp_n": 216206,
+    "gt_3pp_n": 41757,
+    "gt_5pp_n": 8132,
+    "max_abs_gap_pp": 40.08873085339169,
+    "reported_range": [
+      10.03,
+      95.0
+    ],
+    "computed_range": [
+      9.463821252859516,
+      93.79873582230624
+    ],
+    "bureau_zero_n": 116950,
+    "actual_dp_available": false
+  },
+  "case_assumptions": {
+    "price": 200000,
+    "appraisal": 190000,
+    "down": 0.3,
+    "term": 36,
+    "rate": 0.06,
+    "income": 16000,
+    "existing": 1500,
+    "dti": 0.35,
+    "ltv_cap": 0.8,
+    "product_cap": 180000
+  },
+  "case_result": {
+    "price": 200000,
+    "appraisal": 190000,
+    "cash_down_rate": 0.3,
+    "term": 36,
+    "nominal_annual_rate": 0.06,
+    "monthly_income": 16000,
+    "existing_monthly_debt": 1500,
+    "dti_limit": 0.35,
+    "ltv_limit": 0.8,
+    "product_cap": 180000,
+    "requested": 140000.0,
+    "monthly_budget": 4100.0,
+    "requested_payment": 4259.071243217717,
+    "collateral_cap": 152000.0,
+    "income_cap": 134771.16658099022,
+    "illustrative_cap": 134771.16658099022,
+    "principal": 134771.16658099022,
+    "cash_needed": 65228.83341900978,
+    "extra_cash": 5228.833419009781,
+    "payment": 4100.0,
+    "loan_to_collateral": 0.7093219293736327,
+    "effective_annual_rate": 0.06167781186449828,
+    "requested_dti": 0.3599419527011073,
+    "principal_dti": 0.35,
+    "total_interest": 12828.833419009781,
+    "binding_constraint": "income",
+    "feasible": false
+  },
+  "pricing_assumptions": {
+    "principal": 140000,
+    "term": 36,
+    "lgd": 0.35,
+    "funding": 0.03,
+    "origination": 1200.0,
+    "service": 15.0
+  },
+  "pricing_example": {
+    "npv": 2317.521928908203,
+    "payment": 4259.071243217717,
+    "annual_pd_assumption": 0.03,
+    "lifetime_pd": 0.08732699999999927,
+    "life_expected_loss": 2295.3308411669905,
+    "expected_recovery": 4262.757276452984,
+    "expected_interest": 12902.046551935106,
+    "final_contractual_balance": 6.366462912410498e-12
+  },
+  "pricing_breakeven": {
+    "0.01": 0.04163779219265508,
+    "0.03": 0.048920131845379716,
+    "0.06": 0.06015764522781266
+  },
+  "source_sha256": "f515a34e7f72446b520b128f4ccfab7cf7761860b44e789765eb640a4e6383d6",
+  "v1_champion": "HGB",
+  "v1_threshold": 0.2499862198142452
+}
