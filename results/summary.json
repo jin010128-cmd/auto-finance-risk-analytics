@@ -7,9 +7,9 @@
   "start": "2018-08-01",
   "end": "2018-10-31",
   "champion": "HGB",
-  "selected_threshold": 0.2499862198142452,
+  "selected_threshold": 0.261567520068858,
   "policy_reason": "validation target: at least 2 percentage-point FPD reduction while retaining ≥50%; maximize retained count",
-  "feature_count": 26,
+  "feature_count": 27,
   "excluded": [
     "UniqueID",
     "Date.of.Birth",

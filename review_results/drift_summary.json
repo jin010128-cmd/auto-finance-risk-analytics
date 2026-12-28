@@ -1,0 +1,42 @@
+{
+  "audit": {
+    "asset_cost_median": 70946.0,
+    "asset_cost_p95": 109680.0,
+    "asset_cost_p99": 156016.0,
+    "loan_median": 53803.0,
+    "exact_duplicates": 0,
+    "score_0_n": 116950,
+    "score_0_fpd": 0.23131252672082087,
+    "score_code_n": 12835,
+    "score_code_fpd": 0.2152707440592131,
+    "score_code_values": [
+      11,
+      14,
+      15,
+      16,
+      17,
+      18
+    ],
+    "score_real_n": 103369,
+    "score_real_fpd": 0.2011821726049396,
+    "negative_balance_n": 448
+  },
+  "period_a": [
+    "2018-10-01",
+    "2018-10-21"
+  ],
+  "period_b": [
+    "2018-10-22",
+    "2018-10-31"
+  ],
+  "total_change": 0.03791006601983443,
+  "late_minus_mid": {
+    "8": 0.015036587523956368,
+    "9": 0.02171780187578745,
+    "10": 0.03798366112752552
+  },
+  "states_compared": 18,
+  "states_up": 18,
+  "new_dealer_loans": 485,
+  "new_dealer_share": 0.0085717820469769
+}

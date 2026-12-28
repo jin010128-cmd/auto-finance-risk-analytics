@@ -97,7 +97,7 @@ def main():
     d['gap']=d.reported_ltv-d.computed_ltv
     for c in ['reported_ltv','computed_ltv']:
         assert d[c].between(0,100,inclusive='right').all()
-    d['bureau_band']=np.select([d['PERFORM_CNS.SCORE']==0,d['PERFORM_CNS.SCORE']<650],['无征信记录/评分0','非零分 <650'],default='非零分 ≥650')
+    s0=d['PERFORM_CNS.SCORE'];d['bureau_band']=np.select([s0==0,s0<300,s0<650],['无征信记录','有记录但未评分','评分 <650'],default='评分 ≥650')
     # 分组边界事先设定，不根据留出期选择
     all_bands=[];strata=[]
     for source in ['reported_ltv','computed_ltv']:
@@ -112,12 +112,7 @@ def main():
     # 使用阶段一已锁定的模型与阈值，不重新训练
     model=joblib.load(a.v1/'model.joblib');assert model['champion']==s['champion'] and np.isclose(model['threshold'],s['selected_threshold'])
     x=prepare(d)
-    if model['champion']=='HGB':raw=model['hgb'].predict_proba(x)[:,1]
-    else:
-        W=[]
-        for c in model['features']:
-            a1=x[c].to_numpy();edge=model['woe_edges'][c];b=np.searchsorted(edge,a1,side='left');b[np.isnan(a1)]=len(edge)+1;W.append(model['woe_maps'][c][b])
-        raw=model['lr'].predict_proba(np.column_stack(W))[:,1]
+    raw=(model['hgb'] if model['champion']=='HGB' else model['scorecard']).predict_proba(x)[:,1]
     d['fpd_probability']=calpred(model['calibrators'][model['champion']],raw)
     rows=[]
     for split in ['policy_validation','oot']:

@@ -14,8 +14,9 @@ from run import prepare, FEATURES
 ROOT=Path(__file__).resolve().parents[1]
 TEST_START=pd.Timestamp('2018-10-22')
 DELAYS=(0,30,45)
-# 保守代理：只保留征信与历史账户字段；仍是放款时快照，未经证实在申请时可得
-PROXY=['PERFORM_CNS.SCORE','bureau_missing','PRI.NO.OF.ACCTS','PRI.ACTIVE.ACCTS','PRI.OVERDUE.ACCTS','SEC.NO.OF.ACCTS','SEC.ACTIVE.ACCTS','SEC.OVERDUE.ACCTS','NEW.ACCTS.IN.LAST.SIX.MONTHS','DELINQUENT.ACCTS.IN.LAST.SIX.MONTHS','NO.OF_INQUIRIES','avg_age_months','credit_history_months','primary_overdue_share','primary_active_share']
+# 只用征信：去掉放款金额、车价和 LTV 这三个贷款条款字段（申请金额可能与最终放款不同）；征信字段来自同一份报告，要么都可用要么都不可用
+LOAN_TERMS=['disbursed_amount','asset_cost','ltv']
+PROXY=[f for f in FEATURES if f not in LOAN_TERMS]
 CHANNEL=['dealer_hist_rate','dealer_log_hist_n']
 PARAMS=dict(max_iter=110,max_leaf_nodes=15,min_samples_leaf=100,learning_rate=.08,l2_regularization=2,early_stopping=False,random_state=42)
 SEED=20261228
@@ -23,9 +24,9 @@ SEED=20261228
 def metrics(y,p):
     f,t,_=roc_curve(y,p);return dict(n=len(y),actual_fpd=float(y.mean()),mean_prediction=float(p.mean()),auc=float(roc_auc_score(y,p)),ks=float(max(t-f)),brier=float(brier_score_loss(y,p)),ap=float(average_precision_score(y,p)),logloss=float(log_loss(y,p,labels=[0,1])))
 
-def history_arrays(d,delay,train_mask,test_mask,alpha=50):
+def history_arrays(d,delay,train_mask,test_mask,alpha=50,test_start=TEST_START):
     """按日累计每家经销商的样本数和违约数。
-    训练样本以自身放款日为查询日，测试样本统一以 TEST_START 为查询日；
+    训练样本以自身放款日为查询日，测试样本统一以 test_start 为查询日；
     只使用放款日早于（查询日 - 延迟天数）的标签，因此同日、自身、未来和测试标签都不会被用到。
     全局先验取自同一批已成熟标签；没有任何历史时为缺失。
     """
@@ -36,7 +37,7 @@ def history_arrays(d,delay,train_mask,test_mask,alpha=50):
     bad=np.bincount(flat,weights=d.loan_default.to_numpy(),minlength=n_dealers*T).reshape(n_dealers,T)
     nc=n.cumsum(axis=1);bc=bad.cumsum(axis=1)
     gn=nc.sum(axis=0);gb=bc.sum(axis=0)
-    query=days.copy();query[test_mask]=int((TEST_START-d.date.min()).days)
+    query=days.copy();query[test_mask]=int((test_start-d.date.min()).days)
     cutoff=query-delay-1
     valid=cutoff>=0;idx=cutoff.clip(0,T-1)
     count=np.where(valid,nc[dealer_codes,idx],0).astype(int);bads=np.where(valid,bc[dealer_codes,idx],0).astype(int)
@@ -46,8 +47,8 @@ def history_arrays(d,delay,train_mask,test_mask,alpha=50):
     # 截止日严格早于查询日，不使用同日标签
     assert np.all(cutoff < query) and np.all(bads<=count)
     assert np.all(count<=global_n)
-    assert np.all(cutoff[test_mask]==int((TEST_START-d.date.min()).days)-delay-1)
-    expected=int((d.date<TEST_START-pd.Timedelta(days=delay)).sum())
+    assert np.all(cutoff[test_mask]==int((test_start-d.date.min()).days)-delay-1)
+    expected=int((d.date<test_start-pd.Timedelta(days=delay)).sum())
     assert np.all(global_n[test_mask]==expected)
     # 抽样逐笔直接重算，核对累计表
     sampled=np.unique(np.r_[np.where(train_mask)[0][::max(1,train_mask.sum()//15)],np.where(test_mask)[0][::max(1,test_mask.sum()//15)]])

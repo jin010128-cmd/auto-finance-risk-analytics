@@ -11,44 +11,31 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import roc_auc_score, roc_curve, brier_score_loss, average_precision_score, log_loss
 from sklearn.calibration import calibration_curve
 import joblib
+from scorecard import Scorecard
 
 ROOT=Path(__file__).resolve().parents[1]
 NUM=['disbursed_amount','asset_cost','ltv','PERFORM_CNS.SCORE','PRI.NO.OF.ACCTS','PRI.ACTIVE.ACCTS','PRI.OVERDUE.ACCTS','PRI.CURRENT.BALANCE','PRI.SANCTIONED.AMOUNT','PRI.DISBURSED.AMOUNT','SEC.NO.OF.ACCTS','SEC.ACTIVE.ACCTS','SEC.OVERDUE.ACCTS','SEC.CURRENT.BALANCE','SEC.SANCTIONED.AMOUNT','SEC.DISBURSED.AMOUNT','PRIMARY.INSTAL.AMT','SEC.INSTAL.AMT','NEW.ACCTS.IN.LAST.SIX.MONTHS','DELINQUENT.ACCTS.IN.LAST.SIX.MONTHS','NO.OF_INQUIRIES']
-FEATURES=NUM+['bureau_missing','avg_age_months','credit_history_months','primary_overdue_share','primary_active_share']
+FEATURES=NUM+['bureau_missing','bureau_not_scored','avg_age_months','credit_history_months','primary_overdue_share','primary_active_share']
 TARGET='loan_default'
+# 征信分口径：0=无征信记录；11–18=“未评分”代码（信息不足、长期不活跃等），不是低分；300 及以上才是真实分数
+MIN_REAL_SCORE=300
+# 无征信记录时这些字段在原表中为 0，含义是“没有记录”而不是“数值为零”
+BUREAU_FIELDS=['PRI.NO.OF.ACCTS','PRI.ACTIVE.ACCTS','PRI.OVERDUE.ACCTS','PRI.CURRENT.BALANCE','PRI.SANCTIONED.AMOUNT','PRI.DISBURSED.AMOUNT','PRIMARY.INSTAL.AMT','NEW.ACCTS.IN.LAST.SIX.MONTHS','DELINQUENT.ACCTS.IN.LAST.SIX.MONTHS']
 
 def prepare(d):
     x=d[NUM].apply(pd.to_numeric,errors='coerce').astype(float)
-    x['bureau_missing']=(x['PERFORM_CNS.SCORE']==0).astype(float)
-    # 征信分为 0 表示无征信历史，单独保留标记
-    x.loc[x['PERFORM_CNS.SCORE']==0,'PERFORM_CNS.SCORE']=np.nan
+    raw_score=x['PERFORM_CNS.SCORE'].copy()
+    x['bureau_missing']=(raw_score==0).astype(float)
+    x['bureau_not_scored']=((raw_score>0)&(raw_score<MIN_REAL_SCORE)).astype(float)
+    x.loc[raw_score<MIN_REAL_SCORE,'PERFORM_CNS.SCORE']=np.nan
     for c,n in [('AVERAGE.ACCT.AGE','avg_age_months'),('CREDIT.HISTORY.LENGTH','credit_history_months')]:
         p=d[c].str.extract(r'^(\d+)yrs\s+(\d+)mon$').astype(float)
         x[n]=p[0]*12+p[1]
     denominator=x['PRI.NO.OF.ACCTS'].replace(0,np.nan)
     x['primary_overdue_share']=x['PRI.OVERDUE.ACCTS']/denominator
     x['primary_active_share']=x['PRI.ACTIVE.ACCTS']/denominator
+    x.loc[raw_score==0,BUREAU_FIELDS+['avg_age_months','credit_history_months']]=np.nan
     return x[FEATURES].replace([np.inf,-np.inf],np.nan)
-
-class WOE:
-    def fit(self,x,y):
-        self.edges={};self.maps={};self.rows=[]
-        for c in x.columns:
-            v=x[c].dropna().to_numpy(); q=np.unique(np.quantile(v,np.linspace(0,1,7)[1:-1])) if len(v) else []
-            q=[t for t in q if t>v.min() and t<v.max()] if len(v) else []
-            # 零值占比高的特征，尽量单独设零值箱
-            if len(v) and (v==0).mean()>.15 and v.min()==0 and v.max()>0: q=sorted(set(q+[0.]))
-            if len(v) and len(np.unique(v))==2: q=[float(min(v))]
-            self.edges[c]=np.array(q,dtype=float)
-            b=self.bin(x[c],c); n=len(q)+2
-            good=np.bincount(b,weights=1-y,minlength=n)+.5; bad=np.bincount(b,weights=y,minlength=n)+.5
-            pg=good/good.sum(); pb=bad/bad.sum(); w=np.log(pg/pb); self.maps[c]=w
-            for i in range(n):
-                self.rows.append({'feature':c,'bin':i,'boundary': 'missing' if i==n-1 else f'({[-np.inf,*q][i]},{[*q,np.inf][i]}]', 'n':int(good[i]+bad[i]-1),'woe':float(w[i]),'iv_part':float((pg[i]-pb[i])*w[i])})
-        return self
-    def bin(self,s,c):
-        a=s.to_numpy(); b=np.searchsorted(self.edges[c],a,side='left'); b[np.isnan(a)]=len(self.edges[c])+1; return b
-    def transform(self,x):return np.column_stack([self.maps[c][self.bin(x[c],c)] for c in x.columns])
 
 def metrics(y,p):
     f,t,_=roc_curve(y,p)
@@ -94,8 +81,10 @@ def main():
     assert sql.n.sum()==len(d) and sql.bads.sum()==y.sum();write(sql,'split_audit.csv',out)
     quality=pd.DataFrame({'column':d.columns,'missing_n':d.isna().sum().values,'distinct_n':d.nunique(dropna=False).values});write(quality,'data_quality.csv',out)
     # 特征口径与排除项见 README
-    w=WOE().fit(x.iloc[idx['train']],y[idx['train']]); wx=w.transform(x); write(pd.DataFrame(w.rows),'woe_bins.csv',out)
-    lr=LogisticRegression(C=.5,max_iter=500);lr.fit(wx[idx['train']],y[idx['train']]); raw_lr=lr.predict_proba(wx)[:,1]
+    tr=idx['train'];sc=Scorecard().fit(x.iloc[tr],y[tr])
+    bins=pd.concat([t.assign(feature=c) for c,t in sc.tables.items()],ignore_index=True);write(bins[bins.n>0][['feature','range','n','bad_rate','woe','iv']],'woe_bins.csv',out)
+    write(sc.log,'scorecard_selection.csv',out);write(sc.points_table()[['feature','range','n','bad_rate','woe','points']],'scorecard_points.csv',out)
+    raw_lr=sc.predict_proba(x)[:,1]
     print('LR done',flush=True)
     hgb=HistGradientBoostingClassifier(max_iter=110,max_leaf_nodes=15,min_samples_leaf=100,learning_rate=.08,l2_regularization=2,early_stopping=False,random_state=42)
     hgb.fit(x.iloc[idx['train']],y[idx['train']]);raw_hgb=hgb.predict_proba(x)[:,1];print('HGB done',flush=True)
@@ -105,9 +94,9 @@ def main():
         for s,i in idx.items(): results.append({'model':name,'split':s,**metrics(y[i],pred[name][i])})
     res=pd.DataFrame(results);write(res,'model_metrics.csv',out)
     val=res[res.split=='policy_validation'].set_index('model');champ='HGB' if val.loc['HGB','auc']-val.loc['WOE_LR','auc']>=.01 and val.loc['HGB','brier']<=val.loc['WOE_LR','brier'] else 'WOE_LR';p=pred[champ]
-    iv=pd.DataFrame(w.rows).groupby('feature',as_index=False).iv_part.sum().rename(columns={'iv_part':'iv'});iv['lr_coefficient']=iv.feature.map(dict(zip(FEATURES,lr.coef_[0])));write(iv.sort_values('iv',ascending=False),'feature_iv.csv',out)
+    write(sc.log[['feature','iv']],'feature_iv.csv',out)
     # 候选阈值只由策略验证窗口的保留率分位点产生
-    v=idx['policy_validation'];t=idx['oot'];amount=d.disbursed_amount.to_numpy();base=y[v].mean();grid=np.unique(np.r_[np.quantile(p[v],np.linspace(.30,.95,14)),1.0]);rows=[]
+    v=idx['policy_validation'];t=idx['oot'];amount=d.disbursed_amount.to_numpy();base=y[v].mean();grid=np.unique(np.r_[np.quantile(p[v],np.linspace(.30,.98,69)),1.0]);rows=[]
     for threshold in grid:
         for s,i in [('policy_validation',v),('oot',t)]:rows.append({'split':s,**policy_stats(y[i],p[i],amount[i],threshold)})
     policies=pd.DataFrame(rows);write(policies,'policy_grid.csv',out)
@@ -134,10 +123,9 @@ def main():
         obs,prob=calibration_curve(y[t],pp[t],n_bins=10,strategy='quantile');cal.extend({'model':name,'predicted':a,'observed':b} for a,b in zip(prob,obs))
     write(pd.DataFrame(roc),'roc_oot.csv',out);write(pd.DataFrame(cal),'calibration_oot.csv',out)
     # 评分卡映射：分数越高，预测首期违约风险越低
-    sc=600-20/np.log(2)*(logit(pred['WOE_LR'])+np.log(50));
-    pd.DataFrame({'split':d.split,'score':sc}).groupby('split').score.agg(['min','median','max']).to_csv(out/'scorecard_summary.csv',encoding='utf-8-sig')
-    # 保存模型：WOE 以普通数组保存，不序列化自定义类
-    joblib.dump({'features':FEATURES,'woe_edges':w.edges,'woe_maps':w.maps,'lr':lr,'hgb':hgb,'calibrators':cals,'champion':champ,'threshold':chosen},out/'model.joblib',compress=3)
+    pd.DataFrame({'split':d.split,'score':sc.score(x)}).groupby('split').score.agg(['min','median','max']).to_csv(out/'scorecard_summary.csv',encoding='utf-8-sig')
+    # 保存模型（评分卡对象依赖 src/scorecard.py）
+    joblib.dump({'features':FEATURES,'scorecard':sc,'hgb':hgb,'calibrators':cals,'champion':champ,'threshold':chosen},out/'model.joblib',compress=3)
     summary={'input_sha256':hashlib.sha256(a.data.read_bytes()).hexdigest(),'n':len(d),'bads':int(y.sum()),'overall_fpd':float(y.mean()),'dealer_count':int(d.supplier_id.nunique()),'start':str(d.date.min().date()),'end':str(d.date.max().date()),'champion':champ,'selected_threshold':chosen,'policy_reason':policy_reason,'feature_count':len(FEATURES),'excluded':['UniqueID','Date.of.Birth','Employment.Type','Current_pincode_ID','State_ID','branch_id','supplier_id','manufacturer_id','Employee_code_ID','identity flags','DisbursalDate','loan_default'],'target':'first EMI payment default on due date; not fraud / lifetime default','data_warning':'Retrospective disbursed-only sample; date of first payment and label availability not supplied, temporal separation does not prove live as-of validity. Underwriting application-time features cannot be verified.'}
     (out/'summary.json').write_text(json.dumps(summary,indent=2,ensure_ascii=False),encoding='utf-8');print(json.dumps(summary,ensure_ascii=False));print(res.to_string(index=False));print(selected.to_string(index=False));print(cg.to_string(index=False))
 if __name__=='__main__':main()
