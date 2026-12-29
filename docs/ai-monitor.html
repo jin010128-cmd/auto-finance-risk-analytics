@@ -1,0 +1,165 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI 辅助风险监控</title><style>*{box-sizing:border-box}body{margin:0;background:#eff3f7;color:#1a2939;font:16px/1.75 system-ui,-apple-system,"Microsoft YaHei","Noto Sans CJK SC",sans-serif}main{max-width:1000px;margin:auto;padding:28px 24px 60px}header{background:#18354c;color:#fff;padding:30px 34px;border-radius:14px}header p{margin:4px 0;color:#d4e1ea}h1{font-size:29px;line-height:1.35;margin:6px 0 10px}h2{font-size:22px;margin:0 0 10px;line-height:1.4}h3{font-size:17px;margin:22px 0 6px}p{margin:9px 0}section{background:#fff;border:1px solid #dfe7ee;border-radius:12px;padding:26px 30px;margin-top:18px}nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}nav a{color:#235e8a;text-decoration:none;background:#fff;border:1px solid #dce5ee;border-radius:8px;padding:5px 11px;font-size:15px}a{color:#235e8a}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14.5px;margin:10px 0;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #e2e9ef;vertical-align:top}th{background:#eaf0f5}img{display:block;max-width:100%;height:auto;margin:12px auto}.f{background:#f2f6f8;border-radius:8px;padding:12px 16px}.n{background:#fff4e5;border-radius:8px;padding:12px 16px;margin:12px 0}.m{color:#5b6b7e;font-size:14.5px}details{margin-top:12px}summary{cursor:pointer;color:#235e8a}@media(max-width:700px){main{padding:12px}header,section{padding:18px}h1{font-size:23px}td,th{min-width:84px}}pre{background:#f2f6f8;border-radius:8px;padding:14px 16px;white-space:pre-wrap;font:14px/1.7 ui-monospace,Consolas,"Noto Sans CJK SC",monospace}</style></head><body><main><header><p>金婷 · 独立研究 · 车辆贷款风险分析</p><h1>AI 辅助风险监控</h1><p>让大模型帮忙查数和解释，但口径、权限和校验由代码控制。</p></header><nav><a href="index.html">项目首页</a><a href="risk-model.html">风险模型</a><a href="review.html">深度复核</a><a href="strategy.html">分层策略</a><a href="operations.html">异常处置</a><a href="ai-monitor.html">AI 辅助监控</a><a href="#guard">四道防线</a><a href="#check">校验测试</a><a href="#report">自动周报</a><a href="#llm">大模型评测</a></nav><section id="design"><h2>1. AI 做什么，不做什么</h2><div class="scroll"><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>任务</th>
+      <th>大模型负责</th>
+      <th>代码或人负责</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>查指标</td>
+      <td>听懂问题，选工具</td>
+      <td>指标口径、日期、权限</td>
+    </tr>
+    <tr>
+      <td>解释异常</td>
+      <td>把分解结果写成文字</td>
+      <td>结构效应和组内效应的计算</td>
+    </tr>
+    <tr>
+      <td>写周报</td>
+      <td>润色和补充说明</td>
+      <td>全部数字、预警状态、建议动作</td>
+    </tr>
+    <tr>
+      <td>审批贷款</td>
+      <td>不参与</td>
+      <td>由策略和人工决定</td>
+    </tr>
+  </tbody>
+</table></div>
+<p>思路来自我之前的<a href="https://github.com/jin010128-cmd/data-analysis-agent-eval">数据分析 Agent 评测</a>：两道错题的数字都真实存在，错在<b>口径</b>。所以这次不让模型写 SQL，只让它从固定指标里选。</p></section>
+<section id="guard"><h2>2. 四道防线</h2><h3>口径固定</h3><div class="scroll"><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>指标</th>
+      <th>固定口径</th>
+      <th>标签满 30 天才能查</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>放款笔数</td>
+      <td>当期放款贷款的笔数</td>
+      <td>不需要</td>
+    </tr>
+    <tr>
+      <td>放款金额</td>
+      <td>当期放款金额合计，单位为卢比</td>
+      <td>不需要</td>
+    </tr>
+    <tr>
+      <td>笔均金额</td>
+      <td>放款金额 ÷ 放款笔数，单位为卢比</td>
+      <td>不需要</td>
+    </tr>
+    <tr>
+      <td>首期违约率</td>
+      <td>首期到期未还的贷款笔数 ÷ 同期放款笔数；不是坏账率或损失率</td>
+      <td>需要</td>
+    </tr>
+    <tr>
+      <td>首期违约笔数</td>
+      <td>首期到期未还的贷款笔数</td>
+      <td>需要</td>
+    </tr>
+    <tr>
+      <td>实际预测比</td>
+      <td>实际首期违约笔数 ÷ 客户模型预测笔数；仅 2018-09-17 起有预测</td>
+      <td>需要</td>
+    </tr>
+  </tbody>
+</table></div><h3>标签没到期就不给看</h3>
+<pre>问：10 月 22 日到 31 日的首期违约率（站在 2018-11-10）
+答：标签未成熟：截至 2018-11-10，只有 2018-10-11 及以前放款的贷款已满 30 天</pre>
+<p>这是风控里很容易犯的错：刚放款的贷款还没到还款日，算出来的违约率会偏低，看起来像风险下降。</p>
+<h3>权限最小</h3><p>助手只能读汇总后的日表，看不到客户和经销商明细；少于 30 笔的分组不返回。数据里没有的内容（利润、损失金额、回收率、欺诈标签、审批通过率、客户姓名或编号、经销商名称或编号）会直接说明。</p>
+<h3>写完再校验</h3><p>每个数字都要能在查询结果里找到，并检查用词、因果断言和时间范围。不通过时允许改写一次，仍不通过就退回人工。</p></section>
+<section id="check"><h2>3. 校验器能查出什么，查不出什么</h2><p>先写 11 条正确回答，再人为改错成 45 条。正确的通过 11 条，改错的查出 42 条。</p><div class="scroll"><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>错误类型</th>
+      <th>构造案例</th>
+      <th>查出</th>
+      <th>结论</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>数字编造</td>
+      <td>8</td>
+      <td>8</td>
+      <td>能查出</td>
+    </tr>
+    <tr>
+      <td>小数点错位</td>
+      <td>7</td>
+      <td>7</td>
+      <td>能查出</td>
+    </tr>
+    <tr>
+      <td>口径混淆</td>
+      <td>4</td>
+      <td>4</td>
+      <td>能查出</td>
+    </tr>
+    <tr>
+      <td>用词越界</td>
+      <td>7</td>
+      <td>7</td>
+      <td>能查出</td>
+    </tr>
+    <tr>
+      <td>缺少时间</td>
+      <td>7</td>
+      <td>7</td>
+      <td>能查出</td>
+    </tr>
+    <tr>
+      <td>因果断言</td>
+      <td>7</td>
+      <td>7</td>
+      <td>能查出</td>
+    </tr>
+    <tr>
+      <td>方向相反</td>
+      <td>1</td>
+      <td>1</td>
+      <td>能查出</td>
+    </tr>
+    <tr>
+      <td>时间段对调</td>
+      <td>1</td>
+      <td>0</td>
+      <td>查不出，需要人工核对</td>
+    </tr>
+    <tr>
+      <td>分组对调</td>
+      <td>2</td>
+      <td>0</td>
+      <td>查不出，需要人工核对</td>
+    </tr>
+    <tr>
+      <td>未说明限制</td>
+      <td>1</td>
+      <td>1</td>
+      <td>能查出</td>
+    </tr>
+  </tbody>
+</table></div>
+<div class="n"><b>已知盲区：</b>数字是真的，但时间段或分组写反了，校验器查不出来。因此回答旁边必须同时显示原始查询结果，由人核对。“通过校验”不等于“一定正确”。</div><p class="m">这些错误是人为构造的，只能检验规则是否按设计工作，不代表大模型的真实错误率。</p></section>
+<section id="report"><h2>4. 自动周报示例</h2><p>下面两份由代码按查询结果生成，没有使用大模型，并通过了同一套校验。</p><h3>站在 2018-10-29：违约还看不出来，但放款量已经变了</h3><pre>状态：绿
+9 月 23 日至 9 月 29 日放款的首期违约率为 19.7%，实际违约是模型预测的 0.89 倍。
+9 月 23 日至 9 月 29 日，评分 <650 的客户首期违约率最高，为 24.8%。
+截至 10 月 28 日，近 7 天日均放款 5,361 笔，是之前 28 天日均的 2.3 倍。
+9 月 29 日之后放款的贷款，标签未成熟，无法判断违约情况。
+建议：按现有策略执行；放款量明显增加，抽查审批口径是否放松。最终由风控负责人决定。</pre><h3>站在 2018-11-28：违约结果陆续到期，触发红线</h3><pre>状态：红
+10 月 23 日至 10 月 29 日放款的首期违约率为 24.6%，实际违约是模型预测的 1.20 倍。
+10 月 23 日至 10 月 29 日，评分 <650 的客户首期违约率最高，为 31.6%。
+截至 10 月 31 日，近 7 天日均放款 5,359 笔，是之前 28 天日均的 2.0 倍。
+10 月 29 日之后放款的贷款，标签未成熟，无法判断违约情况。
+建议：D 级也暂缓，重新校准模型；放款量明显增加，抽查审批口径是否放松。最终由风控负责人决定。</pre>
+<p>第一份周报说明了标签延迟的影响：当时违约指标还是绿色，风险其实已经在上升。放款量翻倍只提示要看，不能证明风险升高。</p></section>
+<section id="llm"><h2>5. 大模型评测</h2><p>20 道题：查数 8 题、比较 3 题、归因 2 题、预警 2 题、陷阱 5 题。标准答案由独立代码计算。除了正确率，还统计最危险的情况：<b>答错了却通过校验</b>。</p><div class="n"><b>大模型评测还没有运行。</b>题库、评分和调用代码已经写好，需要 API Key 才能运行，所以这里不给准确率。运行方法见 README。</div></section>
+<section id="limits"><h2>6. 局限</h2><ul><li>题库只有 20 题，不能代表真实使用中的全部问题。</li><li>没有做读取申请材料的功能：没有真实材料，也涉及个人信息。</li><li>数据是历史汇总，没有接入实时系统。</li></ul></section><section><p class="m">个人研究，使用 AI 辅助开发。</p></section></main></body></html>

@@ -98,7 +98,7 @@ usual = (sep['8'] + sep['9']) / 2
 al, nw, ok = [MB[MB.status == k].iloc[0] for k in ('持续预警', '新增预警', '正常')]
 html = f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>车辆贷款风控：深度复核</title><style>{css}</style></head><body><main>
 <header><p>金婷 · 独立研究 · 车辆贷款风险分析</p><h1>深度复核：口径、策略与风险归因</h1><p>先找出原分析站不住的地方并修正，再回答几个业务问题。</p></header>
-<nav><a href="index.html">项目首页</a><a href="risk-model.html">风险模型</a><a href="pricing.html">额度与定价</a><a href="robustness.html">稳健性验证</a><a href="strategy.html">分层策略</a><a href="#audit">复核发现</a><a href="#strategy">策略对比</a><a href="#dealer">经销商修正</a><a href="#drift">风险归因</a><a href="#thin">无征信客群</a><a href="#monitor">监控回测</a><a href="#scorecard">评分卡</a><a href="#limits">局限</a></nav>
+<nav><a href="index.html">项目首页</a><a href="risk-model.html">风险模型</a><a href="pricing.html">额度与定价</a><a href="robustness.html">稳健性验证</a><a href="strategy.html">分层策略</a><a href="operations.html">异常处置</a><a href="ai-monitor.html">AI 辅助监控</a><a href="#audit">复核发现</a><a href="#strategy">策略对比</a><a href="#dealer">经销商修正</a><a href="#drift">风险归因</a><a href="#thin">无征信客群</a><a href="#monitor">监控回测</a><a href="#scorecard">评分卡</a><a href="#limits">局限</a></nav>
 <section id="audit"><h2>1. 复核发现了什么，怎么改的</h2>
 {tbl(pd.DataFrame([
  ('数据的真实身份', f"字典列出的厂商是 Hero、Honda、TVS；车价中位数 {au['asset_cost_median']:,.0f} 卢比，99% 低于 {au['asset_cost_p99']:,.0f} 卢比", '全文说明这是以两轮车为主的印度车贷，不再笼统称为汽车金融数据'),

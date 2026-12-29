@@ -7,6 +7,12 @@ import numpy as np
 import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
+import ai_tools
+from ai_agent import ask
+from ai_check import check
+from ai_check_test import cases
+from ai_tools import call
+from anomaly_rules import rule_hits
 from business import breakeven, cashflow
 from drift_review import decompose
 from model_upgrade import WeightedAUC, history_arrays
@@ -100,6 +106,50 @@ class TestPortfolio(unittest.TestCase):
 
     def test_profit_index(self):
         self.assertEqual(profit(np.array([10., 10.]), np.array([0, 1]), 2), -10)
+
+
+class TestAnomalyRules(unittest.TestCase):
+    def test_rule_logic(self):
+        n = 40
+        d = pd.DataFrame({'UniqueID': range(n), 'date': pd.Timestamp('2018-09-10'), 'supplier_id': 1, 'Employee_code_ID': range(n), 'Current_pincode_ID': range(n),
+                          'Date.of.Birth': '05-06-90', 'asset_cost': range(n), 'disbursed_amount': 5, 'NO.OF_INQUIRIES': 0, 'PERFORM_CNS.SCORE': 700, 'ltv': 70., 'loan_default': 0})
+        d.loc[0, 'Date.of.Birth'] = '01-01-90'
+        d.loc[[1, 2, 3], 'asset_cost'] = 99
+        d.loc[5, 'Current_pincode_ID'] = 4                     # 与第 4 笔同一生日和邮编
+        h = rule_hits(d)
+        self.assertEqual(h.R8.sum(), 1)
+        self.assertEqual(h.index[h.R2].tolist(), [1, 2, 3])
+        self.assertEqual(h.index[h.R1].tolist(), [5])          # 只标记后一笔
+
+
+class TestAssistant(unittest.TestCase):
+    def test_immature_labels_are_refused(self):
+        a = dict(metric='首期违约率', start='2018-10-22', end='2018-10-31')
+        self.assertIn('未成熟', call('query_metric', dict(a, as_of='2018-11-29'))['error'])
+        self.assertIn('rows', call('query_metric', dict(a, as_of='2018-11-30')))
+        self.assertIn('rows', call('query_metric', dict(a, metric='放款笔数', as_of='2018-11-05')))
+
+    def test_no_free_metric_or_write(self):
+        self.assertIn('error', call('query_metric', dict(metric='欺诈率', start='2018-10-01', end='2018-10-02', as_of='2018-12-01')))
+        self.assertIn('error', call('run_sql', dict(sql='DROP TABLE facts')))
+        with self.assertRaises(sqlite3.OperationalError):
+            ai_tools.con().execute('DELETE FROM facts')
+
+    def test_agent_loop_returns_unsourced_numbers_to_a_human(self):
+        q = [{'role': 'model', 'parts': [{'functionCall': {'name': 'query_metric', 'args': {'metric': '首期违约率', 'start': '2018-10-22', 'end': '2018-10-31', 'as_of': '2030-01-01'}}}]}]
+        say = lambda t: {'role': 'model', 'parts': [{'text': t}]}
+        good, bad = '10 月 22 日至 31 日放款的首期违约率为 25.1%。', '10 月 22 日至 31 日放款的首期违约率为 31.7%。'
+        def run(*texts):
+            it = iter(q + [say(t) for t in texts])
+            return ask('问题', '2018-12-05', llm=lambda c, s: next(it))
+        r = run(good)
+        self.assertEqual((r['route'], r['revised'], r['calls'][0][1]['as_of']), ('通过', False, '2018-12-05'))
+        self.assertEqual((run(bad, good)['route'], run(bad, good)['revised']), ('通过', True))
+        self.assertEqual(run(bad, bad)['route'], '退回人工')
+
+    def test_checker_passes_correct_answers(self):
+        for calls, good, _ in cases():
+            self.assertEqual(check(good, calls), [], good)
 
 
 if __name__ == '__main__':

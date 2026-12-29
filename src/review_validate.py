@@ -51,4 +51,16 @@ h = r('stress_test.csv').pivot(index='strategy', columns='multiplier', values='m
 assert (h.diff(axis=1).iloc[:, 1:] < 0).all().all()
 n = r('customer_profile.csv')
 assert (n.groupby('dimension').n.sum() == a.n.sum()).all()
-print('核对通过：样本口径、策略加总、换入换出、盈亏平衡、归因分解、监控合计、评分卡单调与方向、分层合计、收益还原、压力方向、客户画像')
+# 异常规则与复核队列：命中分布等于测试总体；按模型分排序优于随机
+q, o, e = r('review_queue.csv'), r('rule_overlap.csv'), r('rule_evaluation.csv')
+assert o.n.sum() == S['test_n'] and np.isclose((o.n * o.fpd).sum(), S['test_bads'])
+q = q.pivot(index='capacity', columns='order', values='fpd')
+assert (q.model > q.amount).all() and (q.model > S['test_bads'] / S['test_n']).all()
+assert ((e.ci_low_test <= e.excess_test) & (e.excess_test <= e.ci_high_test)).all()
+# AI 助手使用的日表：每个维度的合计都等于总体
+f = pd.read_csv(R / 'ai_data/facts.csv', encoding='utf-8-sig')
+v = f.groupby(f.columns[1])[['n', 'bad']].sum()
+assert (v.n == a.n.sum()).all() and v.bad.nunique() == 1
+t = f[(f.iloc[:, 1] == '全部') & (f.iloc[:, 0] >= '2018-10-22')]
+assert t.n.sum() == S['test_n'] and t.bad.sum() == S['test_bads']
+print('核对通过：样本口径、策略加总、换入换出、盈亏平衡、归因分解、监控合计、评分卡单调与方向、分层合计、收益还原、压力方向、客户画像、异常规则、AI 日表')

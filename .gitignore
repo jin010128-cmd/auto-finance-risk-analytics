@@ -17,6 +17,7 @@ venv/
 
 # 密钥与本地配置
 .env
+*api_key*
 kaggle.json
 
 # 系统与编辑器

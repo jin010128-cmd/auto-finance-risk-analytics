@@ -59,7 +59,7 @@ bad_e = c.loc['暂缓 E 级']
 ke = (1 - (1 - bad_e.amount) ** -1 * (c.loc['全部放款'].bad_amount_rate - bad_e.amount * bad_e.bad_amount_rate)) / ((1 - bad_e.amount) ** -1 * (c.loc['全部放款'].bad_amount_rate - bad_e.amount * bad_e.bad_amount_rate))
 html = f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>车辆贷款风控：分层策略与组合收益</title><style>{css}</style></head><body><main>
 <header><p>金婷 · 独立研究 · 车辆贷款风险分析</p><h1>分层策略与组合收益</h1><p>模型分数怎么变成放款规则，换一套规则规模和收益各变多少，风险升高后怎么调整。</p></header>
-<nav><a href="index.html">项目首页</a><a href="risk-model.html">风险模型</a><a href="review.html">深度复核</a><a href="robustness.html">稳健性验证</a><a href="pricing.html">额度与定价</a><a href="#tiers">风险分层</a><a href="#compare">策略比较</a><a href="#cutoff">放款线</a><a href="#stress">压力测试</a><a href="#adjust">调整规则</a><a href="#profile">客户画像</a><a href="#lgbm">LightGBM 对照</a><a href="#limits">局限</a></nav>
+<nav><a href="index.html">项目首页</a><a href="risk-model.html">风险模型</a><a href="review.html">深度复核</a><a href="robustness.html">稳健性验证</a><a href="pricing.html">额度与定价</a><a href="operations.html">异常处置</a><a href="ai-monitor.html">AI 辅助监控</a><a href="#tiers">风险分层</a><a href="#compare">策略比较</a><a href="#cutoff">放款线</a><a href="#stress">压力测试</a><a href="#adjust">调整规则</a><a href="#profile">客户画像</a><a href="#lgbm">LightGBM 对照</a><a href="#limits">局限</a></nav>
 <section id="tiers"><h2>1. 把贷款分成五级：E 级占 {pct(T.share.iloc[4], 0)}，却带来 {pct(T.bads_share.iloc[4], 0)} 的违约</h2>
 <p>分级依据是客户模型加经销商修正后的预测违约率。分级线取自测试前一周的预测分布，不使用测试期的标签。测试窗口为 10 月 22–31 日，56,581 笔。</p>{i_t}{tbl(t_t)}
 <p class="m">占比和违约率是实际数据；“建议处理”是策略设计，没有真实上线。</p></section>
@@ -79,7 +79,7 @@ html = f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta n
 {tbl(pd.DataFrame([('绿', '低于 1.10', '按分层表执行'), ('黄', '1.10 至 1.20', 'D 级全部人工复核，检查升高来自哪里'), ('红', '1.20 及以上', 'D 级也暂缓，重新校准模型后再调整分级线')], columns=['状态', '近 7 天放款的实际违约 ÷ 预测违约', '动作']))}{i_o}
 <p>10 月 22 日之前的 {S['windows_before']} 个观察窗口没有误报。10 月 25 日的放款使比值越过黄线，29 日越过红线。</p>
 <div class="n"><b>但结果来得太晚。</b>首期违约要等约 30 天才知道，黄线实际在 {Y['known_on']} 才会触发，距离风险升高已经 {Y['days_after_oct22']} 天。这期间数据里又放出了 {Y['loans_before_known']:,} 笔贷款。</div>
-<p>所以不能只等违约结果。10 月 22 日当天放款量就翻倍了，可以把“日放款量明显高于近期水平”当作提前复核的信号。它只提示要看，不代表风险一定升高。</p></section>
+<p>所以不能只等违约结果。10 月 22 日当天放款量就翻倍了，可以把“日放款量明显高于近期水平”当作提前复核的信号。它只提示要看，不代表风险一定升高。单个经销商放量并没有更高的风险，见<a href="operations.html#rules">异常规则检验</a>，所以这个信号只看总量。</p></section>
 <section id="profile"><h2>6. 客户画像</h2>{tbl(t_u)}<p>年轻、自雇、无征信记录、LTV 高的客户首期违约率更高。年龄和职业只用于描述，没有进入模型，避免因个人属性区别对待。</p></section>
 <section id="lgbm"><h2>7. 换成 LightGBM 有没有用</h2>{tbl(t_l)}<p>用相同特征和对应参数，三个窗口的 AUC 差异都不超过 0.001，没有实际意义，所以保留原模型。瓶颈在数据信息量，不在算法。</p></section>
 <section id="limits"><h2>8. 局限</h2><ul><li>首期违约不等于最终损失，k 必须用真实的贷后和财务数据校准后才能用于决策。</li><li>没有计算 RAROC：它需要年违约概率、贷款期限、回收率和资本占用，这些数据都没有，硬算只是假设的叠加。</li><li>样本只含已放款贷款。收紧策略的效果可以回测，放宽策略的效果无法评估。</li><li>黄线和红线是看过 10 月下旬的数据后设定的，回测只能说明规则可行，不能证明阈值最优。</li><li>11 月放款笔数来自无标签的 test.csv，11 月 1 日和 2 日没有数据，实际笔数可能更多。</li></ul>

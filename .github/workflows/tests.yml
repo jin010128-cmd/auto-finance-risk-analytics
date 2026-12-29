@@ -9,4 +9,4 @@ jobs:
         with: { python-version: "3.13" }
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests
-      - run: python src/validate.py && python src/business_validate.py && python src/upgrade_validate.py && python src/review_validate.py
+      - run: python src/validate.py && python src/business_validate.py && python src/upgrade_validate.py && python src/review_validate.py && python src/ai_check_test.py

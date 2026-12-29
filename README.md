@@ -1,12 +1,12 @@
 # 车辆贷款风控：从数据口径到策略迭代
 
-用 L&T 公开车贷数据（233,154 笔已放款贷款，2,953 家经销商）做的一套风控分析：数据与口径 → 风险模型 → 风险策略 → 商业决策 → 监控与迭代。
+用 L&T 公开车贷数据（233,154 笔已放款贷款，2,953 家经销商）做的一套风控分析：数据与口径 → 风险模型 → 风险策略 → 商业决策 → 监控与迭代 → 异常处置与 AI 辅助。
 
 > **数据说明：** 这是 2018 年印度的车贷数据，以两轮车为主（字典列出的厂商为 Hero、Honda、TVS 等，车价中位数约 7.1 万卢比）。方法可以借鉴，数值不能套用到国内汽车贷款。
 
-**[在线查看报告](https://jin010128-cmd.github.io/auto-finance-risk-analytics/)**：[深度复核](https://jin010128-cmd.github.io/auto-finance-risk-analytics/review.html) · [分层策略与组合收益](https://jin010128-cmd.github.io/auto-finance-risk-analytics/strategy.html) · [风险模型](https://jin010128-cmd.github.io/auto-finance-risk-analytics/risk-model.html) · [稳健性验证](https://jin010128-cmd.github.io/auto-finance-risk-analytics/robustness.html) · [额度与定价](https://jin010128-cmd.github.io/auto-finance-risk-analytics/pricing.html)
+**[在线查看报告](https://jin010128-cmd.github.io/auto-finance-risk-analytics/)**：[深度复核](https://jin010128-cmd.github.io/auto-finance-risk-analytics/review.html) · [分层策略与组合收益](https://jin010128-cmd.github.io/auto-finance-risk-analytics/strategy.html) · [异常处置与人工复核](https://jin010128-cmd.github.io/auto-finance-risk-analytics/operations.html) · [AI 辅助监控](https://jin010128-cmd.github.io/auto-finance-risk-analytics/ai-monitor.html) · [风险模型](https://jin010128-cmd.github.io/auto-finance-risk-analytics/risk-model.html) · [稳健性验证](https://jin010128-cmd.github.io/auto-finance-risk-analytics/robustness.html) · [额度与定价](https://jin010128-cmd.github.io/auto-finance-risk-analytics/pricing.html)
 
-## 五步流程
+## 流程
 
 | 步骤 | 做了什么 | 在哪里看 |
 | --- | --- | --- |
@@ -15,6 +15,8 @@
 | 3 风险策略 | 五级分层与处理方式、放款线、经销商评级 | 分层策略、风险模型 |
 | 4 商业决策 | 规模与违约率、不同损失利润比下的收益、压力测试 | 分层策略 |
 | 5 监控与迭代 | PSI、风险归因、经销商 SQL 预警、策略调整规则及回测 | 深度复核、分层策略 |
+| 6 异常处置 | 8 条异常规则检验、命中合并、人工复核排序、案件流程设计 | 异常处置 |
+| 7 AI 辅助监控 | 受限查数工具、标签到期拦截、回答校验、自动周报、大模型评测题库 | AI 辅助监控 |
 
 ## 主要结论
 
@@ -45,6 +47,26 @@
 **7. 该不该收紧，取决于损失利润比。** 数据里没有利润和回收，所以不输出金额，只比较“一笔违约的损失相当于几笔正常贷款的利润”（k）。k 低于约 1.3 时全部放款最好，2.5 以上时暂缓 D、E 级最好。
 
 **8. 只等违约结果来调整策略太慢。** 用实际违约 ÷ 预测违约做预警，10 月下旬的风险升高要 33 天后才能触发，期间数据里又放出 14.1 万笔贷款。因此要同时盯放款量这类当天就能看到的信号。
+
+**9. 八条异常规则，只有两条经得起检验。** 标准是命中后的违约率是否高于客户模型的预期。
+- 成立的两条：经销商近期违约率持续偏高（测试期高 9.3 个百分点）；生日为 1 月 1 日（高 3.6 个百分点）。23.7% 的客户生日是 1 月 1 日，说明很多是占位填写，适合核对证件，不适合拒贷。
+- “经销商突然放量”没有更高风险，所以第 8 条的放款量信号只看总量，也只提示要看。
+- 数据没有欺诈标签，这些是异常规则，不是欺诈规则。
+
+**10. 人工复核按模型分排序，不按命中条数。** 每天复核 200 笔时，复核对象的违约率：随机 24.8%，按命中条数 38.0%，按模型分 47.4%，模型分再加规则权重 45.7%。模型决定先看谁，规则告诉复核员看什么。
+
+## AI 辅助监控
+
+大模型负责听懂问题和写文字，其余由代码控制：指标口径固定、放款不满 30 天不给看违约率、只能读汇总日表、回答里的每个数字都要有来源。校验不通过时改写一次，仍不通过就退回人工。
+
+- **校验器测试：** 11 条正确回答全部通过；人为改错的 45 条查出 42 条。查不出的 3 条都是数字真实、但时间段或分组写反，需要人工核对。这些错误是构造的，不代表大模型的真实错误率。
+- **大模型评测：** 20 道题的题库和评分代码已完成，**还没有运行，所以没有准确率**。运行方法：用 Google Colab 打开 [`notebooks/ai_eval.ipynb`](https://colab.research.google.com/github/jin010128-cmd/auto-finance-risk-analytics/blob/main/notebooks/ai_eval.ipynb)，或在本地运行：
+
+```bash
+export GEMINI_API_KEY=你的密钥            # 不要写进代码或提交到仓库
+python src/ai_agent.py --eval --runs 3
+python src/ops_report.py                 # 把评测结果写进报告
+```
 
 ![风险分层](review_results/figures/tiers.png)
 ![不同损失利润比下的策略](review_results/figures/profit_by_k.png)
@@ -96,10 +118,15 @@ python -m unittest discover -s tests     # 单元测试，不需要原始数据
 | `review_results/` | 策略对比、归因、客群、监控、分层与组合收益 |
 | `improvement_results/` | 标签延迟、特征消融、评级敏感性 |
 | `stage2_results/` | LTV 分析、额度与定价情景 |
+| `ai_data/` | AI 助手读取的汇总日表，不含客户和经销商明细 |
+| `ai_results/` | 校验器测试与大模型评测结果 |
+| `notebooks/` | 大模型评测 notebook |
 | `docs/` | 在线报告 |
 
 ## 局限
 
+- 没有后续还款和回收，不能算长期损失。预期信用损失见 [Lending Club 项目](https://github.com/jin010128-cmd/lending-club-credit-risk)，账龄曲线和滚动率见[房贷项目](https://github.com/jin010128-cmd/mortgage-credit-risk-practice)。
+- 没有欺诈标签；复核流程是设计，没有真实上线，也不知道复核能挽回多少损失。
 - 标签是首期到期未还，不等于最终损失；样本只含已放款贷款，“保留比例”不是审批通过率。
 - 数据没有应还日和标签可用日期，30 天延迟是假设。
 - 经销商修正方法是在看到测试窗口概率偏低之后设计的，权重只用训练期估计，仍需要全新数据验证。
