@@ -7,7 +7,7 @@ from report_common import BLUE, D, GRAY, GRID, INK, ORANGE, ROOT, TEAL, css, img
 S = json.loads((D / 'portfolio_summary.json').read_text(encoding='utf-8'))
 T, C, P, K, X, O, U, L = [r(f + '.csv') for f in ('tier_table', 'strategy_compare', 'strategy_profit', 'cutoff_by_k', 'stress_test', 'trigger_backtest', 'customer_profile', 'lightgbm_challenger')]
 names = list(C.strategy)
-ACTION = {'A': '正常放款', 'B': '正常放款', 'C': f"LTV 上限 {S['ltv_caps']['C']}%", 'D': f"LTV 上限 {S['ltv_caps']['D']}%，并人工复核", 'E': '暂缓，补充资料后重审'}
+ACTION = {'A': '正常放款', 'B': '正常放款', 'C': f"LTV 上限 {S['ltv_caps']['C']}%", 'D': f"LTV 上限 {S['ltv_caps']['D']}%；当天排得上的先人工复核", 'E': '暂缓，补充资料后重审'}
 
 fig, ax = plt.subplots(figsize=(8, 3.5))
 b = ax.bar(T.tier, T.fpd * 100, color=TEAL, width=.6, yerr=[(T.fpd - T.ci_low) * 100, (T.ci_high - T.fpd) * 100], ecolor=GRAY, capsize=4)
@@ -59,7 +59,7 @@ bad_e = c.loc['暂缓 E 级']
 ke = (1 - (1 - bad_e.amount) ** -1 * (c.loc['全部放款'].bad_amount_rate - bad_e.amount * bad_e.bad_amount_rate)) / ((1 - bad_e.amount) ** -1 * (c.loc['全部放款'].bad_amount_rate - bad_e.amount * bad_e.bad_amount_rate))
 html = f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>车辆贷款风控：分层策略与组合收益</title><style>{css}</style></head><body><main>
 <header><p>金婷 · 独立研究 · 车辆贷款风险分析</p><h1>分层策略与组合收益</h1><p>模型分数怎么变成放款规则，换一套规则规模和收益各变多少，风险升高后怎么调整。</p></header>
-<nav><a href="index.html">项目首页</a><a href="risk-model.html">风险模型</a><a href="review.html">深度复核</a><a href="robustness.html">稳健性验证</a><a href="pricing.html">额度与定价</a><a href="operations.html">异常处置</a><a href="ai-monitor.html">AI 辅助监控</a><a href="#tiers">风险分层</a><a href="#compare">策略比较</a><a href="#cutoff">放款线</a><a href="#stress">压力测试</a><a href="#adjust">调整规则</a><a href="#profile">客户画像</a><a href="#lgbm">LightGBM 对照</a><a href="#limits">局限</a></nav>
+<nav><a href="index.html">项目首页</a><a href="risk-model.html">风险模型</a><a href="review.html">深度复核</a><a href="robustness.html">稳健性验证</a><a href="pricing.html">额度与定价</a><a href="decision.html">统一决策</a><a href="operations.html">异常处置</a><a href="ai-monitor.html">AI 辅助监控</a><a href="#tiers">风险分层</a><a href="#compare">策略比较</a><a href="#cutoff">放款线</a><a href="#stress">压力测试</a><a href="#adjust">调整规则</a><a href="#profile">客户画像</a><a href="#lgbm">LightGBM 对照</a><a href="#limits">局限</a></nav>
 <section id="tiers"><h2>1. 把贷款分成五级：E 级占 {pct(T.share.iloc[4], 0)}，却带来 {pct(T.bads_share.iloc[4], 0)} 的违约</h2>
 <p>分级依据是客户模型加经销商修正后的预测违约率。分级线取自测试前一周的预测分布，不使用测试期的标签。测试窗口为 10 月 22–31 日，56,581 笔。</p>{i_t}{tbl(t_t)}
 <p class="m">占比和违约率是实际数据；“建议处理”是策略设计，没有真实上线。</p></section>
@@ -76,7 +76,7 @@ html = f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta n
 <p>例如违约几率变成 1.5 倍时，全部放款只有 k 低于 {h.loc['全部放款'].iloc[2]:.1f} 才不亏，暂缓 D、E 级可以承受到 {h.loc['暂缓 D、E 级'].iloc[2]:.1f}。</p>
 <p>组合集中度：最大的 10 家经销商占放款金额 {pct(conc['top10_share'])}，最大的 1% 占 {pct(conc['top_1pct_share'])}；最大的 3 个州占 {pct(conc['top3_state_share'])}。经销商很分散，地区比较集中，风险限额应优先设在地区上。</p></section>
 <section id="adjust"><h2>5. 什么时候收紧策略，用 10 月下旬回测</h2>
-{tbl(pd.DataFrame([('绿', '低于 1.10', '按分层表执行'), ('黄', '1.10 至 1.20', 'D 级全部人工复核，检查升高来自哪里'), ('红', '1.20 及以上', 'D 级也暂缓，重新校准模型后再调整分级线')], columns=['状态', '近 7 天放款的实际违约 ÷ 预测违约', '动作']))}{i_o}
+{tbl(pd.DataFrame([('绿', '低于 1.10', '按分层表执行'), ('黄', '1.10 至 1.20', 'D 级先排满人工复核，排不上的暂缓；检查升高来自哪里'), ('红', '1.20 及以上', 'D 级也暂缓，重新校准模型后再调整分级线')], columns=['状态', '近 7 天放款的实际违约 ÷ 预测违约', '动作']))}{i_o}
 <p>10 月 22 日之前的 {S['windows_before']} 个观察窗口没有误报。10 月 25 日的放款使比值越过黄线，29 日越过红线。</p>
 <div class="n"><b>但结果来得太晚。</b>首期违约要等约 30 天才知道，黄线实际在 {Y['known_on']} 才会触发，距离风险升高已经 {Y['days_after_oct22']} 天。这期间数据里又放出了 {Y['loans_before_known']:,} 笔贷款。</div>
 <p>所以不能只等违约结果。10 月 22 日当天放款量就翻倍了，可以把“日放款量明显高于近期水平”当作提前复核的信号。它只提示要看，不代表风险一定升高。单个经销商放量并没有更高的风险，见<a href="operations.html#rules">异常规则检验</a>，所以这个信号只看总量。</p></section>

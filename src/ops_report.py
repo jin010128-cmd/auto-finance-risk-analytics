@@ -7,7 +7,7 @@ from ai_tools import METRICS, NOT_AVAILABLE, call
 from report_common import BLUE, D, GRAY, INK, ORANGE, ROOT, TEAL, css, img, pct, plt, pp, r, tbl
 
 A = ROOT / 'ai_results'
-NAV = '<a href="index.html">项目首页</a><a href="risk-model.html">风险模型</a><a href="review.html">深度复核</a><a href="strategy.html">分层策略</a><a href="operations.html">异常处置</a><a href="ai-monitor.html">AI 辅助监控</a>'
+NAV = '<a href="index.html">项目首页</a><a href="risk-model.html">风险模型</a><a href="review.html">深度复核</a><a href="strategy.html">分层策略</a><a href="decision.html">统一决策</a><a href="operations.html">异常处置</a><a href="ai-monitor.html">AI 辅助监控</a>'
 
 
 def page(title, sub, nav, body):
@@ -50,7 +50,7 @@ body = f"""<section id="find"><h2>1. 先看资料质量：{pct(S['jan1_share'])}
 <ul><li><b>“经销商突然放量”没有用。</b>命中 {e.hits_test['R4']:,} 笔，违约率反而低于模型预期。凭直觉加的规则，要用数据验证后才能上线。</li><li><b>“无征信且高 LTV”违约率很高，但不需要单独设规则。</b>客户模型已经考虑了这两项，再加规则就是重复扣分。</li><li><b>“同金额同车价”在开发期很突出，测试期没有确认，</b>先观察。</li></ul></section>
 <section id="conflict"><h2>3. 一笔贷款命中多条规则怎么办</h2>{tbl(t_o)}<p>处理办法：</p><ul><li><b>合并：</b>一笔贷款只生成一个案件，不论命中几条。</li><li><b>定级：</b>由命中规则里层级最高的一条决定交给谁，1 级最先。</li><li><b>留痕：</b>保留全部命中记录，复核时逐条核对。</li><li><b>去重：</b>同一来源的规则只算一次。例如 R5 和经销商修正用的是同一份历史，不重复加分。</li></ul>{tbl(t_l)}<p class="m">层级是按“造假可能性和核实难度”设计的，没有数据可以验证。</p></section>
 <section id="queue"><h2>4. 人手有限时先看谁：按模型分，不按命中条数</h2><p>测试期平均每天放款约 {S['loans_per_day']:,.0f} 笔，不可能全看。比较几种排序：</p>{i_q}{tbl(t_q)}
-<p>给模型分再加上规则权重，没有变得更好：每天 200 笔时反而低 {abs(q2.vs_model) * 100:.1f} 个百分点。所以分工是：<b>模型决定先看谁，规则告诉复核员看什么。</b></p></section>
+<p>给模型分再加上规则权重，没有变得更好：每天 200 笔时反而低 {abs(q2.vs_model) * 100:.1f} 个百分点。所以分工是：<b>模型决定先看谁，规则告诉复核员看什么。</b></p><div class="n">按模型分从高到低排，找到的违约最多，但不一定收益最高。违约损失很大时，应先看接近放款线的贷款，见<a href="decision.html#value">统一决策流程</a>。</div></section>
 <section id="flow"><h2>5. 案件怎么流转</h2>{tbl(pd.DataFrame([
  ('进入队列', '系统', '当天日终', '按模型分取前若干笔；命中 1 级规则的另外单列'),
  ('初审', '复核员', '1 个工作日', '按命中规则的复核要点核对，记录证据'),
@@ -88,7 +88,7 @@ def weekly(as_of):
     lag = q('query_metric', metric='首期违约率', start=s, end=al['放款量截止日'])
     if 'error' in lag:
         t.append(f'{cn(e_)}之后放款的贷款，标签未成熟，无法判断违约情况。')
-    todo = {'绿': '按现有策略执行', '黄': 'D 级全部人工复核，检查升高来自哪里', '红': 'D 级也暂缓，重新校准模型'}[al['状态']]
+    todo = {'绿': '按现有策略执行', '黄': 'D 级先排满人工复核，排不上的暂缓；检查升高来自哪里', '红': 'D 级也暂缓，重新校准模型'}[al['状态']]
     if al['放款量倍数'] >= 1.5:
         todo += '；放款量明显增加，抽查审批口径是否放松'
     t.append('建议：' + todo + '。最终由风控负责人决定。')

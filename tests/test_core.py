@@ -14,6 +14,7 @@ from ai_check_test import cases
 from ai_tools import call
 from anomaly_rules import rule_hits
 from business import breakeven, cashflow
+from decision_engine import decide, min_catch, review_value, sample_size
 from drift_review import decompose
 from model_upgrade import WeightedAUC, history_arrays
 from portfolio_strategy import lend, profit, tier_of
@@ -150,6 +151,30 @@ class TestAssistant(unittest.TestCase):
     def test_checker_passes_correct_answers(self):
         for calls, good, _ in cases():
             self.assertEqual(check(good, calls), [], good)
+
+
+class TestDecision(unittest.TestCase):
+    def test_order_capacity_and_overflow(self):
+        tier = np.array(['E', 'E', 'D', 'D', 'D', 'C', 'C', 'A', 'B', 'D'])
+        ltv = np.array([60, 60, 90, 90, 65, 90, 75, 95, 60, 90.])
+        chk = np.array([1, 0, 0, 0, 0, 0, 0, 0, 1, 0], bool)
+        score = np.array([.9, .8, .5, .4, .3, .25, .25, .1, .2, .1])
+        day = np.array([1] * 9 + [2])
+        o, w = decide(tier, ltv, chk, score, day, capacity=1)
+        self.assertEqual(o.tolist(), ['暂缓', '暂缓', '人工复核', '降额放款', '直接放款', '降额放款', '直接放款', '直接放款', '资料核对', '人工复核'])
+        self.assertAlmostEqual(w[3], 70 / 90)
+        self.assertAlmostEqual(w[5], 80 / 90)
+        o, w = decide(tier, ltv, chk, score, day, capacity=1, overflow='暂缓')
+        self.assertEqual(o[3:5].tolist(), ['暂缓', '暂缓'])
+        self.assertEqual(w[3:5].tolist(), [0, 0])
+
+    def test_min_catch_is_break_even(self):
+        for b, k, f in ((.35, 1.5, .1), (.35, 3, .1), (.43, 2.5, .2)):
+            v = review_value(b, k, min_catch(b, k, f), f)
+            self.assertAlmostEqual(v['review'], max(v['lend'], 0))
+
+    def test_sample_size_matches_textbook_value(self):
+        self.assertAlmostEqual(sample_size(.2, .02), 6279, delta=2)
 
 
 if __name__ == '__main__':

@@ -1,10 +1,10 @@
 # 车辆贷款风控：从数据口径到策略迭代
 
-用 L&T 公开车贷数据（233,154 笔已放款贷款，2,953 家经销商）做的一套风控分析：数据与口径 → 风险模型 → 风险策略 → 商业决策 → 监控与迭代 → 异常处置与 AI 辅助。
+用 L&T 公开车贷数据（233,154 笔已放款贷款，2,953 家经销商）做的一套风控分析：数据与口径 → 风险模型 → 风险策略 → 统一决策 → 商业决策 → 监控与迭代 → 异常处置与 AI 辅助。
 
 > **数据说明：** 这是 2018 年印度的车贷数据，以两轮车为主（字典列出的厂商为 Hero、Honda、TVS 等，车价中位数约 7.1 万卢比）。方法可以借鉴，数值不能套用到国内汽车贷款。
 
-**[在线查看报告](https://jin010128-cmd.github.io/auto-finance-risk-analytics/)**：[深度复核](https://jin010128-cmd.github.io/auto-finance-risk-analytics/review.html) · [分层策略与组合收益](https://jin010128-cmd.github.io/auto-finance-risk-analytics/strategy.html) · [异常处置与人工复核](https://jin010128-cmd.github.io/auto-finance-risk-analytics/operations.html) · [AI 辅助监控](https://jin010128-cmd.github.io/auto-finance-risk-analytics/ai-monitor.html) · [风险模型](https://jin010128-cmd.github.io/auto-finance-risk-analytics/risk-model.html) · [稳健性验证](https://jin010128-cmd.github.io/auto-finance-risk-analytics/robustness.html) · [额度与定价](https://jin010128-cmd.github.io/auto-finance-risk-analytics/pricing.html)
+**[在线查看报告](https://jin010128-cmd.github.io/auto-finance-risk-analytics/)**：[深度复核](https://jin010128-cmd.github.io/auto-finance-risk-analytics/review.html) · [分层策略与组合收益](https://jin010128-cmd.github.io/auto-finance-risk-analytics/strategy.html) · [统一决策流程](https://jin010128-cmd.github.io/auto-finance-risk-analytics/decision.html) · [异常处置与人工复核](https://jin010128-cmd.github.io/auto-finance-risk-analytics/operations.html) · [AI 辅助监控](https://jin010128-cmd.github.io/auto-finance-risk-analytics/ai-monitor.html) · [风险模型](https://jin010128-cmd.github.io/auto-finance-risk-analytics/risk-model.html) · [稳健性验证](https://jin010128-cmd.github.io/auto-finance-risk-analytics/robustness.html) · [额度与定价](https://jin010128-cmd.github.io/auto-finance-risk-analytics/pricing.html)
 
 ## 流程
 
@@ -13,10 +13,11 @@
 | 1 数据与口径 | 数据审查、标签与时间窗口、泄漏检查、客户画像 | 深度复核、分层策略 |
 | 2 风险模型 | WOE 评分卡、梯度提升树、LightGBM 对照、AUC、KS、校准 | 风险模型、深度复核 |
 | 3 风险策略 | 五级分层与处理方式、放款线、经销商评级 | 分层策略、风险模型 |
-| 4 商业决策 | 规模与违约率、不同损失利润比下的收益、压力测试 | 分层策略 |
-| 5 监控与迭代 | PSI、风险归因、经销商 SQL 预警、策略调整规则及回测 | 深度复核、分层策略 |
-| 6 异常处置 | 8 条异常规则检验、命中合并、人工复核排序、案件流程设计 | 异常处置 |
-| 7 AI 辅助监控 | 受限查数工具、标签到期拦截、回答校验、自动周报、大模型评测题库 | AI 辅助监控 |
+| 4 统一决策 | 决策顺序、复核容量、复核收益门槛、与只看 LTV 逐笔对照、决策原因、上线试验样本量 | 统一决策流程 |
+| 5 商业决策 | 规模与违约率、不同损失利润比下的收益、压力测试 | 分层策略 |
+| 6 监控与迭代 | PSI、风险归因、经销商 SQL 预警、策略调整规则及回测 | 深度复核、分层策略 |
+| 7 异常处置 | 8 条异常规则检验、命中合并、人工复核排序、案件流程设计 | 异常处置 |
+| 8 AI 辅助监控 | 受限查数工具、标签到期拦截、回答校验、自动周报、大模型评测题库 | AI 辅助监控 |
 
 ## 主要结论
 
@@ -54,6 +55,12 @@
 - 数据没有欺诈标签，这些是异常规则，不是欺诈规则。
 
 **10. 人工复核按模型分排序，不按命中条数。** 每天复核 200 笔时，复核对象的违约率：随机 24.8%，按命中条数 38.0%，按模型分 47.4%，模型分再加规则权重 45.7%。模型决定先看谁，规则告诉复核员看什么。
+
+**11. 把所有步骤合成一个流程后，最大的问题是复核名额不够。** 测试期 85.1% 的贷款可以自动放款（首期违约率 22.6%），10.0% 暂缓（42.8%），其余约 5% 需要人处理。D 级平均每天 794 笔，200 个名额只够看 25%。
+- 看不完的 D 级：损失利润比 k 不高于 1.5 时降额放款，不低于 2.5 时暂缓，2 附近差不多。
+- 先看谁：k 不高于 1.5 时先看风险最高的，不低于 2.5 时先看最接近放款线的。这修正了第 10 条：找到的违约最多，不等于收益最高。
+- 复核是否划算：k 为 2.5、误拒 10% 时，复核至少要查出 D 级约三成的违约才值得做。查出率和误拒率是假设，数据里没有复核记录。
+- 上线试验：按经销商分组，要分辨 1 个百分点的差异约需 26 天放款，加 30 天等标签。
 
 ## AI 辅助监控
 

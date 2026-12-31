@@ -57,10 +57,23 @@ assert o.n.sum() == S['test_n'] and np.isclose((o.n * o.fpd).sum(), S['test_bads
 q = q.pivot(index='capacity', columns='order', values='fpd')
 assert (q.model > q.amount).all() and (q.model > S['test_bads'] / S['test_n']).all()
 assert ((e.ci_low_test <= e.excess_test) & (e.excess_test <= e.ci_high_test)).all()
+# 统一决策：各结论、各等级、逐笔对照的合计都等于测试总体；复核不超过容量；收益公式可还原
+from decision_engine import min_catch, review_value
+S2 = json.loads((D / 'decision_summary.json').read_text(encoding='utf-8'))
+o, w, v = r('decision_outcomes.csv'), r('decision_swap.csv'), r('review_value.csv')
+for q in (o, w):
+    assert q.n.sum() == S['test_n'] and np.isclose((q.n * q.fpd).sum(), S['test_bads'])
+assert (r('decision_by_tier.csv').set_index('tier').sum(axis=1).to_numpy() == g.n.to_numpy()).all()
+assert o.set_index('outcome').n['人工复核'] <= S2['capacity'] * S2['days']
+b = r('review_segments.csv').set_index('segment').bad_amount_rate
+assert all(np.isclose(review_value(b[q.segment], q.k, q.catch, q.false_reject)['review'], q.review) for q in v.itertuples())
+assert all(np.isclose(min_catch(b[q.segment], q.k, q.false_reject), q.min_catch) for q in r('review_min_catch.csv').itertuples())
+q = r('review_order_value.csv')
+assert (q.ci_low[q.k <= 1.5] > 0).all() and (q.ci_high[q.k >= 2.5] < 0).all()
 # AI 助手使用的日表：每个维度的合计都等于总体
 f = pd.read_csv(R / 'ai_data/facts.csv', encoding='utf-8-sig')
 v = f.groupby(f.columns[1])[['n', 'bad']].sum()
 assert (v.n == a.n.sum()).all() and v.bad.nunique() == 1
 t = f[(f.iloc[:, 1] == '全部') & (f.iloc[:, 0] >= '2018-10-22')]
 assert t.n.sum() == S['test_n'] and t.bad.sum() == S['test_bads']
-print('核对通过：样本口径、策略加总、换入换出、盈亏平衡、归因分解、监控合计、评分卡单调与方向、分层合计、收益还原、压力方向、客户画像、异常规则、AI 日表')
+print('核对通过：样本口径、策略加总、换入换出、盈亏平衡、归因分解、监控合计、评分卡单调与方向、分层合计、收益还原、压力方向、客户画像、异常规则、统一决策、AI 日表')
