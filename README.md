@@ -6,6 +6,16 @@
 
 **[在线查看报告](https://jin010128-cmd.github.io/auto-finance-risk-analytics/)**：[深度复核](https://jin010128-cmd.github.io/auto-finance-risk-analytics/review.html) · [分层策略与组合收益](https://jin010128-cmd.github.io/auto-finance-risk-analytics/strategy.html) · [统一决策流程](https://jin010128-cmd.github.io/auto-finance-risk-analytics/decision.html) · [异常处置与人工复核](https://jin010128-cmd.github.io/auto-finance-risk-analytics/operations.html) · [AI 辅助监控](https://jin010128-cmd.github.io/auto-finance-risk-analytics/ai-monitor.html) · [风险模型](https://jin010128-cmd.github.io/auto-finance-risk-analytics/risk-model.html) · [稳健性验证](https://jin010128-cmd.github.io/auto-finance-risk-analytics/robustness.html) · [额度与定价](https://jin010128-cmd.github.io/auto-finance-risk-analytics/pricing.html)
 
+## 2027-01-01 更新：可执行固定阈值回放
+
+[新增业务分析、时间审计、结果与复现说明](replay_results/README.md)。区别于在测试期事后保留80%的排序诊断，本次在每个测试窗口开始前只用假设已成熟的历史数据训练、校准并冻结分数阈值。用三个既有时间窗口，共91,861笔已放款贷款，复算30/45天标签延迟，并只使用较保守的征信代理（不使用放款金额、车价、LTV）构造固定系数的渠道挑战者。
+
+- 30天冻结阈值：仅征信实际保留80.25%、留存首期违约率21.49%；加渠道后80.76%、20.88%。多保留474笔，同时其中少357笔首期违约。
+- 同80%配额下，加渠道的FPD较仅征信低0.66个百分点；45天延迟下低0.45个百分点。部分窗口风险表现不一致；无历史渠道虽然分数未修正，却可能因整体阈值变化获得更宽松保留，需单独监控。
+- 这是原历史数据的进一步回放，**并非全新独立验证或真实审批/利润**。候选调整方案需新申请样本、真实标签可用日和业务成本验证；AI真模型评测仍未运行。
+
+复现：`python src/policy_replay.py --data data/train.csv`；既有测试流程自动发现新增的9项离线测试。具体方法、边界与后续行动见[专项报告](replay_results/README.md)。
+
 ## 流程
 
 | 步骤 | 做了什么 | 在哪里看 |

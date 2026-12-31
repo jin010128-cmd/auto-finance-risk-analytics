@@ -1,0 +1,14 @@
+test_committed_output_audit (test_policy_replay.ReplayTest.test_committed_output_audit) ... ok
+test_dealer_time_mix_no_false_residual (test_policy_replay.ReplayTest.test_dealer_time_mix_no_false_residual) ... ok
+test_fixed_threshold_can_change_retention (test_policy_replay.ReplayTest.test_fixed_threshold_can_change_retention) ... ok
+test_fpd_denominator (test_policy_replay.ReplayTest.test_fpd_denominator) ... ok
+test_ineligible_future_labels_cannot_change_profile (test_policy_replay.ReplayTest.test_ineligible_future_labels_cannot_change_profile) ... ok
+test_maturity_is_strict_and_partitions_disjoint (test_policy_replay.ReplayTest.test_maturity_is_strict_and_partitions_disjoint) ... ok
+test_proxy_excludes_funded_terms (test_policy_replay.ReplayTest.test_proxy_excludes_funded_terms) ... ok
+test_tie_cutoff_preserves_calibration_quota (test_policy_replay.ReplayTest.test_tie_cutoff_preserves_calibration_quota) ... ok
+test_unseen_dealer_and_risk_direction (test_policy_replay.ReplayTest.test_unseen_dealer_and_risk_direction) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.056s
+
+OK

@@ -1,0 +1,19 @@
+delay,start,end,policy,train_n,train_last,cal_start,cal_last,maturity_exclusive,cal_n,cal_fpd,calibration_retention,score_cutoff,calibration_tie_count,tie_policy
+30,2018-10-08,2018-10-14,ltv_reference,68002,2018-08-31,2018-09-01,2018-09-07,2018-09-08,8847,0.2008590483,0.8000452131,0.8492,7,deterministic hash ordering; individual hash threshold not exported
+30,2018-10-08,2018-10-14,credit_only,68002,2018-08-31,2018-09-01,2018-09-07,2018-09-08,8847,0.2008590483,0.8000452131,0.2374465995,4032,deterministic hash ordering; individual hash threshold not exported
+30,2018-10-08,2018-10-14,credit_plus_dealer,68002,2018-08-31,2018-09-01,2018-09-07,2018-09-08,8847,0.2008590483,0.8000452131,0.2766537963,2,deterministic hash ordering; individual hash threshold not exported
+30,2018-10-15,2018-10-21,ltv_reference,76849,2018-09-07,2018-09-08,2018-09-14,2018-09-15,11466,0.191522763,0.8000174429,0.8472,9,deterministic hash ordering; individual hash threshold not exported
+30,2018-10-15,2018-10-21,credit_only,76849,2018-09-07,2018-09-08,2018-09-14,2018-09-15,11466,0.191522763,0.8000174429,0.2360630616,5564,deterministic hash ordering; individual hash threshold not exported
+30,2018-10-15,2018-10-21,credit_plus_dealer,76849,2018-09-07,2018-09-08,2018-09-14,2018-09-15,11466,0.191522763,0.8000174429,0.2748657739,5,deterministic hash ordering; individual hash threshold not exported
+30,2018-10-22,2018-10-31,ltv_reference,88315,2018-09-14,2018-09-15,2018-09-21,2018-09-22,19821,0.1779930377,0.8000100903,0.8485,22,deterministic hash ordering; individual hash threshold not exported
+30,2018-10-22,2018-10-31,credit_only,88315,2018-09-14,2018-09-15,2018-09-21,2018-09-22,19821,0.1779930377,0.8000100903,0.2323777398,9064,deterministic hash ordering; individual hash threshold not exported
+30,2018-10-22,2018-10-31,credit_plus_dealer,88315,2018-09-14,2018-09-15,2018-09-21,2018-09-22,19821,0.1779930377,0.8000100903,0.2665668092,6,deterministic hash ordering; individual hash threshold not exported
+45,2018-10-08,2018-10-14,ltv_reference,24990,2018-08-16,2018-08-17,2018-08-23,2018-08-24,17002,0.2021526879,0.8000235266,0.8528,4,deterministic hash ordering; individual hash threshold not exported
+45,2018-10-08,2018-10-14,credit_only,24990,2018-08-16,2018-08-17,2018-08-23,2018-08-24,17002,0.2021526879,0.8000235266,0.2472808366,7771,deterministic hash ordering; individual hash threshold not exported
+45,2018-10-08,2018-10-14,credit_plus_dealer,24990,2018-08-16,2018-08-17,2018-08-23,2018-08-24,17002,0.2021526879,0.8000235266,0.2767611107,1,deterministic hash ordering; individual hash threshold not exported
+45,2018-10-15,2018-10-21,ltv_reference,41992,2018-08-23,2018-08-24,2018-08-30,2018-08-31,19320,0.2091097308,0.8,0.8491,25,deterministic hash ordering; individual hash threshold not exported
+45,2018-10-15,2018-10-21,credit_only,41992,2018-08-23,2018-08-24,2018-08-30,2018-08-31,19320,0.2091097308,0.8,0.2350780512,9252,deterministic hash ordering; individual hash threshold not exported
+45,2018-10-15,2018-10-21,credit_plus_dealer,41992,2018-08-23,2018-08-24,2018-08-30,2018-08-31,19320,0.2091097308,0.8,0.2732379413,37,deterministic hash ordering; individual hash threshold not exported
+45,2018-10-22,2018-10-31,ltv_reference,61312,2018-08-30,2018-08-31,2018-09-06,2018-09-07,13550,0.2156457565,0.8,0.8499,96,deterministic hash ordering; individual hash threshold not exported
+45,2018-10-22,2018-10-31,credit_only,61312,2018-08-30,2018-08-31,2018-09-06,2018-09-07,13550,0.2156457565,0.8,0.2338439471,5973,deterministic hash ordering; individual hash threshold not exported
+45,2018-10-22,2018-10-31,credit_plus_dealer,61312,2018-08-30,2018-08-31,2018-09-06,2018-09-07,13550,0.2156457565,0.8,0.2772239446,1,deterministic hash ordering; individual hash threshold not exported
