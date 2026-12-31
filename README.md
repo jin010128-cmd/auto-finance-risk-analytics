@@ -4,7 +4,7 @@
 
 > **数据说明：** 这是 2018 年印度的车贷数据，以两轮车为主（字典列出的厂商为 Hero、Honda、TVS 等，车价中位数约 7.1 万卢比）。方法可以借鉴，数值不能套用到国内汽车贷款。
 
-**[在线查看报告](https://jin010128-cmd.github.io/auto-finance-risk-analytics/)**：[深度复核](https://jin010128-cmd.github.io/auto-finance-risk-analytics/review.html) · [分层策略与组合收益](https://jin010128-cmd.github.io/auto-finance-risk-analytics/strategy.html) · [统一决策流程](https://jin010128-cmd.github.io/auto-finance-risk-analytics/decision.html) · [异常处置与人工复核](https://jin010128-cmd.github.io/auto-finance-risk-analytics/operations.html) · [AI 辅助监控](https://jin010128-cmd.github.io/auto-finance-risk-analytics/ai-monitor.html) · [风险模型](https://jin010128-cmd.github.io/auto-finance-risk-analytics/risk-model.html) · [稳健性验证](https://jin010128-cmd.github.io/auto-finance-risk-analytics/robustness.html) · [额度与定价](https://jin010128-cmd.github.io/auto-finance-risk-analytics/pricing.html)
+**[学习手册](docs/study_guide.md)** · **[在线查看报告](https://jin010128-cmd.github.io/auto-finance-risk-analytics/)**：[深度复核](https://jin010128-cmd.github.io/auto-finance-risk-analytics/review.html) · [分层策略与组合收益](https://jin010128-cmd.github.io/auto-finance-risk-analytics/strategy.html) · [统一决策流程](https://jin010128-cmd.github.io/auto-finance-risk-analytics/decision.html) · [异常处置与人工复核](https://jin010128-cmd.github.io/auto-finance-risk-analytics/operations.html) · [AI 辅助监控](https://jin010128-cmd.github.io/auto-finance-risk-analytics/ai-monitor.html) · [风险模型](https://jin010128-cmd.github.io/auto-finance-risk-analytics/risk-model.html) · [稳健性验证](https://jin010128-cmd.github.io/auto-finance-risk-analytics/robustness.html) · [额度与定价](https://jin010128-cmd.github.io/auto-finance-risk-analytics/pricing.html)
 
 ## 2027-01-01 更新：可执行固定阈值回放
 
